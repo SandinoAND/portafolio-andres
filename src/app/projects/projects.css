@@ -1,7 +1,118 @@
 .cards {
   display: grid;
+  gap: 1rem;
+}
+.pinned {
+  /* Distancia por paso en alturas de ventana (80 a 200vh). */
+  --travel: 85vh;
+  height: calc(100vh + 4 * var(--travel));
+}
+.pinned .portfolio-section {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding-block: 3vh;
+}
+.pinned h2 {
+  font-size: min(5vw, 8vh, 5.5rem);
+  margin-bottom: 2.5vh;
+}
+.pinned .stack {
+  margin-top: 2.5vh;
+}
+.pinned .cards {
+  flex: 1;
+  position: relative;
+  display: block;
+  isolation: isolate;
+  --gap: min(1rem, 2vh);
+}
+.pinned .cards > * {
+  /* El espacio libre determina tanto la altura como el desplazamiento.
+     En el carril cada unidad de fila equivale a un tercio con separación. */
+  --free: calc((100% + var(--gap)) * 2 / 3 * var(--compact) + 24% * var(--arc));
+  position: absolute;
+  left: calc((80% + var(--gap) / 2) * var(--x));
+  width: calc(80% - var(--gap) / 2 - 60% * var(--compact) - 19% * var(--arc));
+  height: calc(100% - var(--free));
+  top: calc(var(--free) * var(--row) / 2);
+  rotate: var(--tilt);
+  transform-origin: center calc(50% * var(--row));
+}
+.pinned .piece > app-project-card {
+  height: 100%;
+}
+.piece > button,
+.preview {
+  display: none;
+}
+.pinned .thumbnail > button {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: 1rem;
+  background: transparent;
+}
+.thumbnail > button:hover {
+  border-color: var(--accent);
+}
+.secondary {
+  display: grid;
+  gap: 1rem;
+}
+.pinned .more {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.pinned .preview {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  border-radius: inherit;
+  background: var(--panel);
+  color: var(--link);
+  gap: 1.5vh;
+  padding: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  pointer-events: none;
+  /* --compact va de 1 a 0 al crecer. El icono se apaga de 0.85 a 0.30. */
+  opacity: clamp(0, (var(--compact) - 0.3) / 0.55, 1);
+}
+.preview svg {
+  width: min(2.5rem, 6vh);
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+.pinned .secondary {
+  height: 100%;
+  padding: min(2vw, 3vh);
+  gap: min(1.5vw, 2vh);
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  align-content: safe center;
+  overflow: auto;
+  /* Las fichas entran de 0.38 a 0.10, con un breve fundido cruzado. */
+  opacity: clamp(0, (0.38 - var(--compact)) / 0.28, 1);
+}
+.pinned .thumbnail .secondary {
+  visibility: hidden;
+}
+@media (max-height: 32rem) {
+  .pinned .stack {
+    font-size: 0.8rem;
+  }
+  .pinned .preview {
+    gap: 0.25rem;
+  }
 }
 .stack {
   margin-top: 1.5rem;
@@ -13,16 +124,10 @@ strong {
   margin-right: 1rem;
   color: var(--link);
 }
-@media (max-width: 48rem) {
-  .cards {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 32rem) {
   .stack {
     font-size: 0.875rem;
   }
-  /* Mantener la etiqueta para lectores de pantalla sin partir la lista. */
   .stack strong {
     position: absolute;
     width: 1px;

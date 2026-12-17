@@ -1,22 +1,61 @@
 @let item = project();
 <article>
-  <h3>{{ item.name }}</h3>
-  <p>{{ item.contribution[preferences.language()] }}</p>
-  <div class="tags">
-    @for (tech of item.technologies; track tech) {
-      <span>{{ tech }}</span>
-    } @empty {
-      {{ text().pendingTech }}
-    }
-  </div>
-  @if (item.github || item.deployment) {
-    <div class="links">
-      @if (item.github) {
-        <a [href]="item.github">GitHub ↗</a>
-      }
-      @if (item.deployment) {
-        <a [href]="item.deployment">{{ text().preview }} ↗</a>
-      }
+  @if (item.visual) {
+    <div class="visual" aria-hidden="true">
+      <svg viewBox="-100 -90 200 180">
+        @switch (item.visual) {
+          @case ('paw') {
+            <g transform="rotate(-14)">
+              <ellipse cx="-51" cy="-13" rx="14" ry="21" />
+              <ellipse cx="-19" cy="-43" rx="15" ry="23" />
+              <ellipse cx="19" cy="-43" rx="15" ry="23" />
+              <ellipse cx="51" cy="-13" rx="14" ry="21" />
+              <path
+                d="M0 52C-22 52 -48 75 -48 38Q-46 21 -22 1Q0 -18 22 1Q46 21 48 38C48 75 22 52 0 52Z"
+              />
+            </g>
+          }
+          @case ('room') {
+            <path
+              d="M0 -72 66 -36V37L0 73 -66 37V-36ZM0 -72V0L-66 37M0 0 66 37M-42 24V-24L-16 -38V9M19 -25 48 -9V14L19 -2Z"
+            />
+            <path d="M-66 -36 0 0 66 -36M0 0V73" fill="none" stroke-dasharray="3 5" />
+          }
+          @case ('smart') {
+            <path d="M-72 -3 0 -64 72 -3M-55 -16V58H55V-16M-32 6Q0 -21 32 6M-18 21Q0 6 18 21" />
+            <circle cy="34" r="4" />
+          }
+        }
+      </svg>
     </div>
   }
+  <div class="caption">
+    @if (item.exampleNetworks) {
+      <small>{{ text().exampleProject }}</small>
+    }
+    <h3>{{ item.name }}</h3>
+    <div class="details">
+      <p>{{ item.contribution[preferences.language()] }}</p>
+      <div class="tags">
+        @for (tech of item.technologies; track tech) {
+          <span>{{ tech }}</span>
+        } @empty {
+          {{ text().pendingTech }}
+        }
+      </div>
+      @if (item.exampleNetworks; as networks) {
+        <p class="networks">{{ networks.join(' · ') }}</p>
+      }
+      @if (item.github || item.deployment) {
+        <div class="links">
+          @if (item.github) {
+            <a [href]="item.github">GitHub ↗</a>
+          }
+          @if (item.deployment) {
+            <a [href]="item.deployment">{{ text().preview }} ↗</a>
+          }
+        </div>
+      }
+    </div>
+  </div>
 </article>

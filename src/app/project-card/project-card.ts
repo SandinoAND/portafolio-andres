@@ -2,10 +2,7 @@ import { Component, inject, input } from '@angular/core';
 import { Preferences } from '../preferences';
 import type { Project } from '../portfolio';
 
-/**
- * Presenta un proyecto de portfolio.ts en el idioma elegido.
- * Para probar los estados opcionales, compara las dos fichas en Proyectos.
- */
+/** Presenta la información y los enlaces del proyecto en el idioma elegido. */
 @Component({
   selector: 'app-project-card',
   templateUrl: './project-card.html',

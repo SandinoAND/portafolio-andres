@@ -29,7 +29,15 @@ describe('App', () => {
     const page: HTMLElement = fixture.nativeElement;
     const tags = Array.from(page.querySelectorAll('.tags span'), (tag) => tag.textContent);
     expect(page.querySelector('.stack')?.textContent).toContain([...new Set(tags)].join(' · '));
-    expect(page.querySelectorAll('article').length).toBe(2);
+    const names = Array.from(
+      page.querySelectorAll('.cards > .piece > app-project-card h3'),
+      (title) => title.textContent.trim(),
+    );
+    expect(names).toEqual(['Fundación Dejando Huellas Felices', 'SmartRoom', 'Room']);
+    expect(page.querySelector('.more')?.textContent).toContain('Más proyectos');
+    expect(page.querySelector('dialog')).toBeNull();
+    expect(page.querySelectorAll('.secondary article')).toHaveLength(2);
+    expect(page.querySelector('.secondary .networks')?.textContent).toContain('Instagram');
     expect(page.querySelector('article')?.querySelector('a')).toBeNull();
     expect(page.querySelector('article a[href*="github.com"]')).toBeTruthy();
   });
