@@ -1,12 +1,16 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { About } from './about/about';
+import { Contact } from './contact/contact';
+import { Cover } from './cover/cover';
+import { Navigation } from './navigation/navigation';
+import { Projects } from './projects/projects';
 
+/** Define el orden de los componentes de la página. */
 @Component({
-  imports: [RouterOutlet],
+  imports: [Navigation, Cover, Projects, About, RouterOutlet, Contact],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {
-  protected readonly title = signal('portafolio-andres');
-}
+export class App {}

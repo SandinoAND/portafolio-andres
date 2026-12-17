@@ -1,0 +1,17 @@
+<footer class="portfolio-section" id="contacto" tabindex="-1" aria-labelledby="contact-title">
+  <h2 id="contact-title">{{ text().contact }}</h2>
+  <div class="contacts">
+    @if (contact.email) {
+      <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+    } @else {
+      <span>{{ text().email }} · {{ text().pending }}</span>
+    }
+    @if (contact.linkedin) {
+      <a [href]="contact.linkedin">LinkedIn ↗</a>
+    } @else {
+      <span>LinkedIn · {{ text().pending }}</span>
+    }
+    <a [href]="contact.github">GitHub ↗</a>
+    <a class="back" href="#inicio">↑ {{ text().back }}</a>
+  </div>
+</footer>

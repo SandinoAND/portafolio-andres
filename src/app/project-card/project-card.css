@@ -1,0 +1,38 @@
+article {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: clamp(1.25rem, 3vw, 3rem);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  color: var(--secondary);
+  line-height: 1.5;
+}
+h3 {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.25vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--text);
+  font-weight: 600;
+  text-wrap: balance;
+}
+.tags,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.tags span {
+  border-radius: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+}
+.links {
+  margin-top: auto;
+  gap: 1.5rem;
+  font-weight: 600;
+}

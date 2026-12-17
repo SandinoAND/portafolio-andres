@@ -1,0 +1,36 @@
+dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+#sobre-mi {
+  background: var(--panel);
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+}
+dl,
+dd {
+  margin: 0;
+}
+dl > div {
+  border-top: 1px solid var(--border);
+  padding: 1.5rem 0;
+}
+dt {
+  font-weight: 600;
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+dd {
+  color: var(--secondary);
+  line-height: 1.55;
+}
+@media (max-width: 48rem) {
+  dl,
+  #sobre-mi {
+    grid-template-columns: 1fr;
+  }
+  dl {
+    gap: 0;
+  }
+}

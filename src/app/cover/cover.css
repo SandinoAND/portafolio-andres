@@ -1,0 +1,168 @@
+section {
+  margin: 0 var(--gutter);
+  min-height: calc(100svh - var(--header-height));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  padding-top: 2rem;
+  gap: 2rem;
+}
+
+.role,
+.foot > span {
+  font-size: 0.8125rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--secondary);
+}
+.role {
+  color: var(--link);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+.role::before {
+  content: '';
+  width: 2.5rem;
+  height: 2px;
+  background: var(--accent);
+}
+h1 {
+  font-size: clamp(5rem, min(10.5vw, 18vh), 12rem);
+  line-height: 0.97;
+  letter-spacing: -0.065em;
+  margin: 0.18em 0 0.25em -0.05em;
+}
+.summary {
+  display: grid;
+  color: var(--secondary);
+  font-size: clamp(1.05rem, 1.45vw, 1.375rem);
+  line-height: 1.55;
+  max-width: 39ch;
+  text-wrap: pretty;
+}
+/* Ambas versiones ocupan la misma celda para reservar el alto de la más larga. */
+.summary span,
+.summary::after {
+  grid-area: 1 / 1;
+}
+.summary::after {
+  content: attr(data-alternate);
+  visibility: hidden;
+}
+svg {
+  stroke: currentColor;
+  fill: none;
+  display: block;
+}
+figure {
+  width: min(100%, 68svh);
+  justify-self: center;
+  color: var(--accent);
+  background: radial-gradient(var(--border) 0.8px, transparent 1px) center / 22px 22px;
+}
+figure svg {
+  width: 100%;
+  stroke-width: 1.35;
+}
+.foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding: 1.25rem 0;
+}
+a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+a svg {
+  width: 44px;
+  padding: 10px;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  stroke-width: 1.7;
+}
+@media (max-width: 46rem) {
+  section {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    gap: 1.25rem;
+    padding-top: 2.5rem;
+  }
+  h1 {
+    font-size: clamp(4rem, 18vw, 6rem);
+  }
+  .role {
+    font-size: 0.75rem;
+  }
+  figure {
+    width: min(100%, 38svh);
+  }
+  .foot {
+    padding: 1rem 0;
+  }
+  .foot > span {
+    display: none;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 2rem;
+  padding: 0.85rem 1.25rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--secondary);
+  cursor: not-allowed;
+}
+.actions a {
+  background: var(--link);
+  color: var(--panel);
+  text-decoration: none;
+}
+.actions a[href] {
+  cursor: pointer;
+}
+.actions a[href]:hover {
+  text-decoration: underline;
+}
+.actions svg {
+  width: 1.2rem;
+  padding: 0;
+  border: none;
+  stroke-width: 1.7;
+}
+.foot {
+  gap: 2rem;
+}
+app-scroll-demo {
+  flex: 1;
+}
+
+@media (min-width: 46.01rem) and (max-width: 60rem) {
+  .actions > * {
+    font-size: .875rem;
+    gap: .35rem;
+    padding-inline: .65rem;
+  }
+}

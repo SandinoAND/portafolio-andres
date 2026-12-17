@@ -1,0 +1,44 @@
+<header id="inicio" tabindex="-1">
+  <a href="#inicio" class="brand" aria-label="Andrés Sandino">
+    <svg viewBox="0 0 45 36" aria-hidden="true">
+      <use href="monogram.svg#as" />
+    </svg>
+  </a>
+  <nav class="translation" [attr.aria-label]="text().nav">
+    <a href="#inicio">{{ text().home }}</a>
+    <a href="#proyectos">{{ text().projects }}</a>
+    <a href="#sobre-mi">{{ text().about }}</a>
+    <a href="#contacto">{{ text().contact }}</a>
+  </nav>
+  <div class="controls">
+    <button
+      type="button"
+      (click)="preferences.toggleLanguage()"
+      [attr.aria-label]="preferences.nextLanguage() + ' · ' + text().language"
+      [title]="text().language"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9.5" />
+        <ellipse cx="12" cy="12" rx="4.3" ry="9.5" />
+        <path d="M2.5 12h19" />
+      </svg>
+      <span class="translation">{{ preferences.nextLanguage() }}</span>
+    </button>
+    <button
+      type="button"
+      #themeButton
+      (click)="preferences.toggleTheme(themeButton)"
+      [attr.aria-label]="preferences.dark() ? text().light : text().dark"
+      [title]="preferences.dark() ? text().light : text().dark"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        @if (preferences.dark()) {
+          <circle cx="12" cy="12" r="4.5" />
+          <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+        } @else {
+          <path d="M21 14A9.3 9.3 0 0 1 10 3a9.3 9.3 0 1 0 11 11Z" />
+        }
+      </svg>
+    </button>
+  </div>
+</header>

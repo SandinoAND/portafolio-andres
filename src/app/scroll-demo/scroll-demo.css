@@ -1,0 +1,17 @@
+.track {
+  /* Evita que el marcador amplíe la página y cancele la transición de tema en móvil. */
+  overflow: clip;
+  background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat;
+}
+.marker {
+  /* El recorrido excluye el diámetro del marcador. */
+  width: calc(100% - 0.875rem);
+}
+.marker::before {
+  content: '';
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background: var(--accent);
+}

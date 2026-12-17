@@ -1,0 +1,138 @@
+import {
+  afterNextRender,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  Injectable,
+  Injector,
+  signal,
+} from '@angular/core';
+import { messages } from './messages';
+
+type Language = keyof typeof messages;
+type Theme = 'dark' | 'light';
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function save(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Si el navegador bloquea el almacenamiento, la elección dura esta visita.
+  }
+}
+
+/** Comparte el idioma y el tema en todo el portafolio. */
+@Injectable({ providedIn: 'root' })
+export class Preferences {
+  private readonly injector = inject(Injector);
+  private readonly selectedLanguage = signal<Language>(read('portfolio.language') === 'en' ? 'en' : 'es');
+  private readonly system = window.matchMedia?.('(prefers-color-scheme: dark)');
+  private readonly manualTheme = read('portfolio.theme');
+  private readonly theme = signal<Theme>(
+    this.manualTheme === 'light' || this.manualTheme === 'dark'
+      ? this.manualTheme
+      : this.system?.matches
+        ? 'dark'
+        : 'light',
+  );
+
+  readonly language = this.selectedLanguage.asReadonly();
+  readonly text = computed(() => messages[this.language()]);
+  readonly alternateIntro = computed(() => messages[this.language() === 'es' ? 'en' : 'es'].intro);
+  readonly nextLanguage = computed(() => (this.language() === 'es' ? 'EN' : 'ES'));
+  readonly dark = computed(() => this.theme() === 'dark');
+
+  private readonly followSystem = () => {
+    this.theme.set(this.system?.matches ? 'dark' : 'light');
+    this.applyTheme();
+  };
+
+  private readonly applyTheme = () => {
+    document.documentElement.style.colorScheme = this.theme();
+  };
+
+  constructor() {
+    this.applyTheme();
+    if (this.manualTheme !== 'dark' && this.manualTheme !== 'light') {
+      this.system?.addEventListener('change', this.followSystem);
+    }
+    inject(DestroyRef).onDestroy(() =>
+      this.system?.removeEventListener('change', this.followSystem),
+    );
+
+    effect(() => {
+      document.documentElement.lang = this.language();
+      document.title = this.text().title;
+    });
+  }
+
+  /** Cambia todos los textos sin volver a crear la vista. */
+  toggleLanguage(): void {
+    const change = () => {
+      this.selectedLanguage.update((current) => (current === 'es' ? 'en' : 'es'));
+      save('portfolio.language', this.language());
+    };
+
+    if (
+      !document.startViewTransition ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+      !CSS.supports('selector(:active-view-transition-type(language))') ||
+      !CSS.supports('view-transition-name: match-element') ||
+      !CSS.supports('view-transition-class: translation')
+    ) {
+      change();
+      return;
+    }
+
+    document.startViewTransition({
+      types: ['language'],
+      update: () =>
+        new Promise<void>((resolve) => {
+          // La segunda captura debe incluir los textos que Angular acaba de traducir.
+          afterNextRender(() => resolve(), { injector: this.injector });
+          change();
+        }),
+    });
+  }
+
+  /**
+   * Sustituye el tema del sistema por la elección del visitante.
+   * @param button Botón cuyo centro da origen al círculo, incluso al usar el teclado.
+   */
+  toggleTheme(button: HTMLButtonElement): void {
+    this.system?.removeEventListener('change', this.followSystem);
+    const change = () => {
+      this.theme.set(this.dark() ? 'light' : 'dark');
+      this.applyTheme();
+      save('portfolio.theme', this.theme());
+    };
+
+    // Sin soporte o con movimiento reducido, el cambio se aplica de inmediato.
+    if (
+      !document.startViewTransition ||
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      change();
+      return;
+    }
+
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const root = document.documentElement;
+    root.style.setProperty('--theme-origin', `${x}px ${y}px`);
+    root.style.setProperty(
+      '--theme-radius',
+      `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`,
+    );
+    document.startViewTransition(change);
+  }
+}

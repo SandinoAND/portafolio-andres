@@ -3,22 +3,58 @@ import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    })
-      .compileComponents();
+    localStorage.clear();
+    await TestBed.configureTestingModule({ imports: [App] }).compileComponents();
   });
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+  afterEach(() => localStorage.clear());
 
-  it('should render title', async () => {
+  it('enlaza las secciones en orden y conserva la pista en la portada', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, portafolio-andres');
+    const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('h1')?.textContent).toContain('Andrés');
+    const targets = Array.from(page.querySelectorAll<HTMLAnchorElement>('nav a'), (a) => a.hash);
+    expect(targets).toEqual(['#inicio', '#proyectos', '#sobre-mi', '#contacto']);
+    for (const target of targets) expect(page.querySelector(target)).toBeTruthy();
+    expect(page.querySelector('app-cover app-scroll-demo .marker')).toBeTruthy();
+    expect(page.querySelector('.actions button:disabled')).toBeTruthy();
+    expect(page.querySelector('.actions a')?.hasAttribute('href')).toBe(false);
+    expect(page.querySelector('footer#contacto')).toBeTruthy();
+  });
+
+  it('resume las tecnologías de las tarjetas y omite enlaces pendientes', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    const tags = Array.from(page.querySelectorAll('.tags span'), (tag) => tag.textContent);
+    expect(page.querySelector('.stack')?.textContent).toContain([...new Set(tags)].join(' · '));
+    expect(page.querySelectorAll('article').length).toBe(2);
+    expect(page.querySelector('article')?.querySelector('a')).toBeNull();
+    expect(page.querySelector('article a[href*="github.com"]')).toBeTruthy();
+  });
+
+  it('traduce la navegación y los proyectos y recuerda el idioma', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    page.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(document.documentElement.lang).toBe('en');
+    expect(page.querySelector('nav a')?.textContent).toBe('Home');
+    expect(page.querySelector('h2')?.textContent).toBe('Featured projects');
+    expect(localStorage.getItem('portfolio.language')).toBe('en');
+  });
+
+  it('recupera el tema guardado y permite cambiarlo', async () => {
+    localStorage.setItem('portfolio.theme', 'dark');
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    expect(document.documentElement.style.colorScheme).toBe('dark');
+    page.querySelectorAll('button')[1].click();
+    await fixture.whenStable();
+    expect(document.documentElement.style.colorScheme).toBe('light');
+    expect(localStorage.getItem('portfolio.theme')).toBe('light');
   });
 });

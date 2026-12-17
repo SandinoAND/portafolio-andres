@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -7.5 51 51" stroke="#17251f">
+  <style>
+    rect { fill: #e9edea; }
+    @media (prefers-color-scheme: dark) {
+      svg { stroke: #f5f3ef; }
+      rect { fill: #080808; }
+    }
+  </style>
+  <!-- La cabecera reutiliza solo el trazo #as. El fondo es exclusivo del favicon. -->
+  <rect x="-3" y="-7.5" width="51" height="51" rx="10" stroke="none"/>
+  <path id="as" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"
+    d="M2 32 14 4 23 25 M43 5H30a6.5 6.5 0 0 0 0 13h5a7 7 0 0 1 0 14H7.5"/>
+</svg>

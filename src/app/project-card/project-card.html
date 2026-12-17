@@ -1,0 +1,22 @@
+@let item = project();
+<article>
+  <h3>{{ item.name }}</h3>
+  <p>{{ item.contribution[preferences.language()] }}</p>
+  <div class="tags">
+    @for (tech of item.technologies; track tech) {
+      <span>{{ tech }}</span>
+    } @empty {
+      {{ text().pendingTech }}
+    }
+  </div>
+  @if (item.github || item.deployment) {
+    <div class="links">
+      @if (item.github) {
+        <a [href]="item.github">GitHub ↗</a>
+      }
+      @if (item.deployment) {
+        <a [href]="item.deployment">{{ text().preview }} ↗</a>
+      }
+    </div>
+  }
+</article>

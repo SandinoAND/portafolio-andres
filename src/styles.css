@@ -1,1 +1,131 @@
-/* You can add global styles to this file, and also import other style files */
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans/InstrumentSans.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Selawik;
+  src: url('/fonts/selawik/selawksl.ttf') format('truetype');
+  font-weight: 350;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#e9edea, #080808);
+  --panel: light-dark(#f9fbf9, #111110);
+  --text: light-dark(#17251f, #f5f3ef);
+  --secondary: light-dark(#45584e, #b4b0a8);
+  --link: light-dark(#2e5a49, #b2c9ee);
+  --border: light-dark(#c2d1c8, #31312d);
+  --accent: light-dark(#507b69, #829ed1);
+  --gutter: clamp(1.25rem, 6vw, 7rem);
+  --header-height: 5.5rem;
+  /* Duración en milisegundos (0 o más). Solo se anima el cambio manual. */
+  --theme-duration: 800ms;
+  /* Duraciones del fundido en milisegundos (0 o más). Se suman en secuencia. */
+  --language-out: 120ms;
+  --language-in: 120ms;
+  font-family: 'Instrument Sans', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--background);
+}
+
+/* La vista anterior permanece debajo mientras el círculo alcanza la esquina más lejana. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(root) {
+    animation: reveal-theme var(--theme-duration) ease-in-out both;
+  }
+
+  /* Solo el cambio de idioma separa los textos del resto de la página. */
+  :root:active-view-transition-type(language) .translation {
+    view-transition-name: match-element;
+    view-transition-class: translation;
+  }
+  :root:active-view-transition-type(language)::view-transition-new(root) {
+    animation: none;
+  }
+  /* Ajustar el ancho y la posición cuando ambos textos son invisibles. */
+  ::view-transition-group(.translation) {
+    animation-duration: var(--language-out);
+    animation-timing-function: step-end;
+  }
+  ::view-transition-old(.translation) {
+    animation: fade-text var(--language-out) ease-in reverse both;
+  }
+  ::view-transition-new(.translation) {
+    animation: fade-text var(--language-in) ease-out var(--language-out) both;
+  }
+}
+
+@keyframes fade-text {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reveal-theme {
+  from {
+    clip-path: circle(0 at var(--theme-origin));
+  }
+  to {
+    clip-path: circle(var(--theme-radius) at var(--theme-origin));
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p,
+figure {
+  margin: 0;
+}
+h1,
+h2 {
+  font-family: 'Segoe UI', Selawik, system-ui, sans-serif;
+  font-weight: 350;
+}
+a,
+button {
+  color: var(--link);
+}
+a {
+  text-underline-offset: 0.3em;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+:is(button, a):focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 4px;
+}
+@media (max-width: 42rem) {
+  :root {
+    --header-height: 4.5rem;
+  }
+}
+
+.portfolio-section {
+  padding: clamp(3rem, 7vw, 7rem) var(--gutter);
+}
+.portfolio-section > h2 {
+  font-size: clamp(2.5rem, 5vw, 5.5rem);
+  margin-bottom: 2rem;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
