@@ -1,0 +1,80 @@
+figure {
+  position: absolute;
+  inset: -21px;
+  width: auto;
+  height: auto;
+  color: var(--accent);
+  pointer-events: none;
+  container-type: size;
+}
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+canvas {
+  display: none;
+  position: absolute;
+  inset: -12px;
+  width: calc(100% + 24px);
+  height: calc(100% + 24px);
+}
+.drawing canvas {
+  display: block;
+}
+.drawing .outline g {
+  display: none;
+}
+.outline g {
+  stroke-dashoffset: calc(var(--i) * -33.333px);
+}
+.outline rect {
+  x: var(--inset);
+  y: var(--inset);
+  width: calc(100% - 2 * var(--inset));
+  height: calc(100% - 2 * var(--inset));
+  rx: calc(37px - var(--inset));
+}
+.trail {
+  stroke-width: 2;
+  stroke-dasharray: 78 22;
+}
+.tip {
+  stroke-width: 5;
+  stroke-dasharray: 0 100;
+}
+.mesh {
+  opacity: 0;
+}
+.depth {
+  stroke-width: 0.9;
+  opacity: 0.18;
+}
+.links {
+  stroke-width: 1.4;
+  opacity: 0.66;
+}
+.nodes {
+  stroke-width: 6;
+  stroke: light-dark(#386752, #bad5ff);
+}
+.hubs,
+.halo {
+  stroke: light-dark(#aa4c17, #ffac69);
+}
+.hubs {
+  stroke-width: 10;
+}
+.halo {
+  stroke-width: 24;
+  opacity: 0.17;
+}
+
+figure {
+  z-index: 1;
+}

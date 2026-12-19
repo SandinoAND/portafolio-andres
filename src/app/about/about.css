@@ -5,8 +5,9 @@ dl {
 }
 #sobre-mi {
   background: var(--panel);
+  min-height: calc(78svh - var(--bar-height));
+  align-content: center;
   display: grid;
-  grid-template-columns: 1fr 2fr;
 }
 dl,
 dd {
@@ -26,11 +27,8 @@ dd {
   line-height: 1.55;
 }
 @media (max-width: 48rem) {
-  dl,
-  #sobre-mi {
-    grid-template-columns: 1fr;
-  }
   dl {
+    grid-template-columns: 1fr;
     gap: 0;
   }
 }

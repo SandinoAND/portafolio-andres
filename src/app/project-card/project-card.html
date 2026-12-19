@@ -2,31 +2,71 @@
 <article>
   @if (item.visual) {
     <div class="visual" aria-hidden="true">
-      <svg viewBox="-100 -90 200 180">
-        @switch (item.visual) {
-          @case ('paw') {
-            <g transform="rotate(-14)">
-              <ellipse cx="-51" cy="-13" rx="14" ry="21" />
-              <ellipse cx="-19" cy="-43" rx="15" ry="23" />
-              <ellipse cx="19" cy="-43" rx="15" ry="23" />
-              <ellipse cx="51" cy="-13" rx="14" ry="21" />
+      @if (item.visual === 'paw') {
+        <div class="preview" aria-hidden="true">
+          <div class="window">
+            <i></i><i></i><i></i><span>{{ text().mockup }}</span>
+          </div>
+          <div class="scene">
+            <div class="brand">
+              <svg viewBox="0 0 48 44" fill="currentColor">
+                <circle cx="6" cy="17" r="5" />
+                <circle cx="17" cy="7" r="6" />
+                <circle cx="31" cy="7" r="6" />
+                <circle cx="42" cy="17" r="5" />
+                <path d="M11 28Q24 6 37 28Q48 47 24 40Q0 47 11 28" />
+              </svg>
+              <span>{{ item.name }}</span>
+            </div>
+            <svg class="dog" viewBox="0 0 360 360" fill="none">
+              <circle cx="180" cy="188" r="159" fill="#f8d88d" />
+              <path d="M65 360Q72 251 138 225H237Q290 244 308 360" fill="#bd5736" />
+              <path d="M125 360L148 245H224L252 360" fill="#fff7df" />
+              <path d="M105 248Q176 282 258 242" stroke="#216459" stroke-width="24" />
+              <circle cx="181" cy="275" r="16" fill="#f9b82e" />
+              <g transform="rotate(-9 180 164)">
+                <path
+                  d="M79 185Q71 58 176 54Q291 47 285 189Q280 252 180 256Q83 252 79 185"
+                  fill="#fff7df"
+                />
+                <path d="M178 54Q207 125 165 161Q110 207 80 160Q72 51 178 54" fill="#d67543" />
+                <path
+                  d="M133 60C85 18 16 144 40 185Q73 219 104 134Z M235 66C290 22 359 163 315 192Q276 209 263 122Z"
+                  fill="#69392f"
+                />
+                <g fill="#37251f">
+                  <ellipse cx="132" cy="142" rx="9" ry="12" />
+                  <ellipse cx="232" cy="142" rx="9" ry="12" />
+                  <path d="M160 174C160 159 204 159 204 174Q182 209 160 174" />
+                </g>
+                <path d="M162 212V224C163 256 201 256 202 224V212" fill="#f78b77" />
+                <path
+                  d="M182 188V200M145 200Q162 226 182 200Q202 226 219 200"
+                  stroke="#37251f"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                />
+              </g>
+              <path d="M295 57C266 39 282 17 296 29C313 16 323 39 295 57" fill="#bd5736" />
+            </svg>
+          </div>
+        </div>
+      } @else {
+        <svg viewBox="-100 -90 200 180">
+          @switch (item.visual) {
+            @case ('room') {
               <path
-                d="M0 52C-22 52 -48 75 -48 38Q-46 21 -22 1Q0 -18 22 1Q46 21 48 38C48 75 22 52 0 52Z"
+                d="M0 -72 66 -36V37L0 73 -66 37V-36ZM0 -72V0L-66 37M0 0 66 37M-42 24V-24L-16 -38V9M19 -25 48 -9V14L19 -2Z"
               />
-            </g>
+              <path d="M-66 -36 0 0 66 -36M0 0V73" fill="none" stroke-dasharray="3 5" />
+            }
+            @case ('smart') {
+              <path d="M-72 -3 0 -64 72 -3M-55 -16V58H55V-16M-32 6Q0 -21 32 6M-18 21Q0 6 18 21" />
+              <circle cy="34" r="4" />
+            }
           }
-          @case ('room') {
-            <path
-              d="M0 -72 66 -36V37L0 73 -66 37V-36ZM0 -72V0L-66 37M0 0 66 37M-42 24V-24L-16 -38V9M19 -25 48 -9V14L19 -2Z"
-            />
-            <path d="M-66 -36 0 0 66 -36M0 0V73" fill="none" stroke-dasharray="3 5" />
-          }
-          @case ('smart') {
-            <path d="M-72 -3 0 -64 72 -3M-55 -16V58H55V-16M-32 6Q0 -21 32 6M-18 21Q0 6 18 21" />
-            <circle cy="34" r="4" />
-          }
-        }
-      </svg>
+        </svg>
+      }
     </div>
   }
   <div class="caption">

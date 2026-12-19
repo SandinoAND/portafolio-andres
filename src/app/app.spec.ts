@@ -9,26 +9,36 @@ describe('App', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('enlaza las secciones en orden y conserva la pista en la portada', async () => {
+  it('enlaza las secciones en orden y presenta el marco de Fundación', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const page: HTMLElement = fixture.nativeElement;
+    expect(page.querySelector('nav [aria-current="location"]')?.getAttribute('href')).toBe(
+      '#inicio',
+    );
+    expect(page.querySelector('nav .orbit')?.getAttribute('aria-hidden')).toBe('true');
     expect(page.querySelector('h1')?.textContent).toContain('Andrés');
     const targets = Array.from(page.querySelectorAll<HTMLAnchorElement>('nav a'), (a) => a.hash);
     expect(targets).toEqual(['#inicio', '#proyectos', '#sobre-mi', '#contacto']);
     for (const target of targets) expect(page.querySelector(target)).toBeTruthy();
-    expect(page.querySelector('app-cover app-scroll-demo .marker')).toBeTruthy();
+    expect(page.querySelector('app-cover .role')?.textContent).toContain('Ingeniero de sistemas');
+    expect(page.querySelector('app-cover .foot')).toBeNull();
+    expect(page.querySelectorAll('app-cover .outline .tip')).toHaveLength(3);
+    expect(page.querySelector('#proyectos .stage > figure canvas')).toBeTruthy();
+    expect(page.querySelectorAll('.dog')).toHaveLength(1);
+    expect(page.querySelector('#proyectos .piece:first-child .dog')).toBeTruthy();
     expect(page.querySelector('.actions button:disabled')).toBeTruthy();
     expect(page.querySelector('.actions a')?.hasAttribute('href')).toBe(false);
     expect(page.querySelector('footer#contacto')).toBeTruthy();
   });
 
-  it('resume las tecnologías de las tarjetas y omite enlaces pendientes', async () => {
+  it('conserva las tecnologías en cada ficha y omite el resumen general', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const page: HTMLElement = fixture.nativeElement;
     const tags = Array.from(page.querySelectorAll('.tags span'), (tag) => tag.textContent);
-    expect(page.querySelector('.stack')?.textContent).toContain([...new Set(tags)].join(' · '));
+    expect(page.querySelector('.stack')).toBeNull();
+    expect(tags).toContain('Anime.js');
     const names = Array.from(
       page.querySelectorAll('.cards > .piece > app-project-card h3'),
       (title) => title.textContent.trim(),

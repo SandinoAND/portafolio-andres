@@ -1,6 +1,28 @@
-.cards {
+.portfolio-section {
+  position: relative;
+  --frame-space: 34px;
+  padding: var(--frame-space) max(var(--frame-space), 2.6vw);
+}
+.stage {
+  position: relative;
   display: grid;
-  gap: 1rem;
+  gap: 2rem;
+}
+.cards {
+  display: contents;
+  transform-origin: top left;
+}
+.entering .cards {
+  display: grid;
+  gap: 2rem;
+  opacity: var(--entry);
+}
+.entering:not(.pinned) .piece:not(:first-child) {
+  opacity: clamp(0, (var(--entry) - 0.8) * 5, 1);
+}
+section:not(.pinned) .piece:not(.more) {
+  min-height: calc(100svh - var(--bar-height) - 2 * var(--frame-space));
+  display: grid;
 }
 .pinned {
   /* Distancia por paso en alturas de ventana (80 a 200vh). */
@@ -9,21 +31,17 @@
 }
 .pinned .portfolio-section {
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--bar-height);
+  height: calc(100vh - var(--bar-height));
   display: flex;
   flex-direction: column;
-  padding-block: 3vh;
 }
-.pinned h2 {
-  font-size: min(5vw, 8vh, 5.5rem);
-  margin-bottom: 2.5vh;
-}
-.pinned .stack {
-  margin-top: 2.5vh;
+.pinned .stage {
+  flex: 1;
+  display: block;
 }
 .pinned .cards {
-  flex: 1;
+  height: 100%;
   position: relative;
   display: block;
   isolation: isolate;
@@ -107,32 +125,7 @@
   visibility: hidden;
 }
 @media (max-height: 32rem) {
-  .pinned .stack {
-    font-size: 0.8rem;
-  }
   .pinned .preview {
     gap: 0.25rem;
-  }
-}
-.stack {
-  margin-top: 1.5rem;
-  color: var(--secondary);
-  line-height: 1.6;
-}
-strong {
-  font-weight: 600;
-  margin-right: 1rem;
-  color: var(--link);
-}
-@media (max-width: 32rem) {
-  .stack {
-    font-size: 0.875rem;
-  }
-  .stack strong {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }

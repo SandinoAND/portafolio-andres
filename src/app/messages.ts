@@ -10,7 +10,6 @@ const es = {
   contact: 'Contacto',
   download: 'Descargar hoja de vida',
   connect: 'Conectar',
-  technologies: 'Tecnologías',
   pendingTech: 'Tecnologías por confirmar',
   preview: 'Ver sitio',
   education: 'Formación',
@@ -26,10 +25,9 @@ const es = {
   language: 'Cambiar a inglés',
   dark: 'Activar modo oscuro',
   light: 'Activar modo claro',
-  role: 'Desarrollador frontend',
-  intro: 'Construyo interfaces web con Angular y TypeScript.',
-  explore: 'Ver proyectos',
-  figure: 'Estudio de formas',
+  role: 'Ingeniero de sistemas',
+  intro: 'Texto pendiente de actualizar',
+  mockup: 'Vista provisional',
   back: 'Volver al inicio',
 };
 
@@ -45,7 +43,6 @@ const en: typeof es = {
   contact: 'Contact',
   download: 'Download résumé',
   connect: 'Connect',
-  technologies: 'Technologies',
   pendingTech: 'Technologies to be confirmed',
   preview: 'View site',
   education: 'Education',
@@ -61,10 +58,9 @@ const en: typeof es = {
   language: 'Switch to Spanish',
   dark: 'Switch to dark mode',
   light: 'Switch to light mode',
-  role: 'Frontend developer',
-  intro: 'I build web interfaces with Angular and TypeScript.',
-  explore: 'View projects',
-  figure: 'Form study',
+  role: 'Systems engineer',
+  intro: 'Text pending update',
+  mockup: 'Preview',
   back: 'Back to top',
 };
 

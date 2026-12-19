@@ -1,0 +1,220 @@
+import { framePoints } from './outline';
+
+// Intensidad del resplandor de las líneas y las puntas (0 a 1).
+const glowIntensity = 1;
+
+// Divisiones fijas por vuelta. La punta puede moverse entre ellas sin
+// cambiar la geometría ni las uniones de la parte ya dibujada.
+const divisions = 128;
+
+/** Muestrea cada Bézier en píxeles de pantalla y acumula distancias para mantener
+ * una velocidad uniforme incluso cuando cambia la relación de aspecto del marco.
+ */
+function sample(points: number[]) {
+  const steps = 48;
+  const x = new Float32Array(8 * steps + 1);
+  const y = new Float32Array(x.length);
+  const distance = new Float32Array(x.length);
+  x[0] = points[0];
+  y[0] = points[1];
+  let n = 0;
+  for (let i = 0; i < 48; i += 6) {
+    for (let j = 1; j <= steps; j++) {
+      const t = j / steps;
+      const u = 1 - t;
+      const coordinate = (k: number) =>
+        u ** 3 * points[k] +
+        3 * t * u * u * points[k + 2] +
+        3 * t * t * u * points[k + 4] +
+        t ** 3 * points[k + 6];
+      n++;
+      x[n] = coordinate(i);
+      y[n] = coordinate(i + 1);
+      distance[n] = distance[n - 1] + Math.hypot(x[n] - x[n - 1], y[n] - y[n - 1]);
+    }
+  }
+  const route = { x, y, distance, length: distance[n], cursor: 1, head: 0, px: 0, py: 0 };
+  const boundaries = Array.from({ length: divisions }, (_, i) => {
+    locate(route, i / divisions);
+    return { x: route.px, y: route.py, cursor: route.cursor };
+  });
+  return { ...route, boundaries };
+}
+
+type Route = ReturnType<typeof sample>;
+
+// Las muestras se consultan en orden desde la punta hasta la cola.
+function locate(
+  route: {
+    x: Float32Array;
+    y: Float32Array;
+    distance: Float32Array;
+    length: number;
+    cursor: number;
+    px: number;
+    py: number;
+  },
+  fraction: number,
+) {
+  const s = (fraction % 1) * route.length;
+  const { x, y, distance } = route;
+  let i = route.cursor;
+  if (s < distance[i - 1]) i = 1;
+  while (distance[i] < s) i++;
+  route.cursor = i;
+  const t = (s - distance[i - 1]) / (distance[i] - distance[i - 1] || 1);
+  route.px = x[i - 1] + (x[i] - x[i - 1]) * t;
+  route.py = y[i - 1] + (y[i] - y[i - 1]) * t;
+}
+
+/** Dibuja las estelas en un solo lienzo. El reloj se detiene fuera de la portada. */
+export function createTrails(
+  canvas: HTMLCanvasElement,
+  neural: boolean,
+  dark: () => boolean,
+  themeCircle: () => { x: number; y: number; radius: number } | undefined,
+) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let routes: Route[] = [];
+  let progress = 0;
+  let width = 0;
+  let height = 0;
+  let elapsed = 0;
+  let last = 0;
+  let request = 0;
+  let dayAccent = '';
+  const update = (w: number, h: number, t: number) => {
+    if (w === width && h === height && progress === t) return;
+    width = w;
+    height = h;
+    progress = t;
+    routes = Array.from({ length: neural || t === 1 ? 3 : 10 }, (_, i) =>
+      sample(framePoints(i, t, neural, width, height)),
+    );
+  };
+
+  function paint(time: number) {
+    if (!ctx) return;
+    if (last) elapsed += Math.min(100, time - last) / 1000;
+    last = time;
+    const ratio = Math.min(devicePixelRatio, 2);
+    // Reservar un margen para el halo y evitar recortar las puntas.
+    const cw = Math.round((width + 24) * ratio);
+    const ch = Math.round((height + 24) * ratio);
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== ch) canvas.height = ch;
+    ctx.setTransform(ratio, 0, 0, ratio, 12 * ratio, 12 * ratio);
+    ctx.clearRect(-12, -12, width + 24, height + 24);
+    const night = dark();
+    const weight = Math.min(1, width / 350 + 0.18);
+    // La figura hereda --accent. Leerlo una sola vez al entrar en modo día.
+    if (!night && !dayAccent) dayAccent = getComputedStyle(canvas).color;
+
+    // Una vuelta en 10 s. Las tres primeras puntas mantienen 1/3 de vuelta
+    // de separación. Las demás recorren la cinta a ritmos distintos.
+    routes.forEach((route, i) => {
+      const phase = i < 3 ? i / 3 - elapsed / 10 : i * 0.382 - elapsed / (9 + i * 0.37);
+      route.head = phase - Math.floor(phase);
+      locate(route, route.head);
+    });
+    const drawTrails = (night: boolean) => {
+      const color = night ? '#9dbfff' : dayAccent;
+      // Longitud visible como fracción de vuelta (0 a 1).
+      const span = 0.76 + 0.2 * progress;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'butt';
+      const draw = (start: number, end: number, opacity: number) => {
+        const bands = Math.ceil(divisions * span);
+        for (let b = 0; b < bands; b++) {
+          const u = Math.max(0, (b / bands - 0.45 * progress) / (1 - 0.45 * progress));
+          const fade = 1 - u * u * (3 - 2 * u);
+          ctx.beginPath();
+          for (let i = start; i < end; i++) {
+            const route = routes[i];
+            const index = (Math.floor(route.head * divisions) + b) % divisions;
+            const from =
+              b === 0
+                ? { x: route.px, y: route.py, cursor: route.cursor }
+                : route.boundaries[index];
+            const to = route.boundaries[(index + 1) % divisions];
+            ctx.moveTo(from.x, from.y);
+            // Incluir los vértices originales evita cortar las curvas más cerradas.
+            const limit = index === divisions - 1 ? route.x.length - 1 : to.cursor;
+            for (let j = from.cursor; j < limit; j++) ctx.lineTo(route.x[j], route.y[j]);
+            ctx.lineTo(to.x, to.y);
+          }
+          ctx.strokeStyle = color;
+          ctx.lineWidth = (1.9 - progress * 0.25) * weight;
+          ctx.globalAlpha = fade * opacity;
+          ctx.stroke();
+          ctx.lineWidth = 6 * weight;
+          ctx.globalAlpha = fade * opacity * glowIntensity * (night ? 0.12 : 0.055);
+          ctx.stroke();
+        }
+      };
+      draw(0, 3, 1);
+      if (routes.length > 3) draw(3, routes.length, Math.min(1, (1 - progress) * 1.6));
+      routes.forEach((route, i) => {
+        const opacity = i < 3 ? 1 : Math.min(1, (1 - progress) * 1.6);
+        ctx.globalAlpha = opacity * glowIntensity * (night ? 1 : 0.4);
+        const radius = 2.9 * weight;
+        const halo = ctx.createRadialGradient(
+          route.px,
+          route.py,
+          0,
+          route.px,
+          route.py,
+          radius * 3.5,
+        );
+        halo.addColorStop(0, night ? '#79baffbb' : color);
+        halo.addColorStop(1, night ? '#598bee00' : 'transparent');
+        ctx.fillStyle = halo;
+        ctx.fillRect(route.px - radius * 4, route.py - radius * 4, radius * 8, radius * 8);
+        ctx.globalAlpha = opacity;
+        ctx.fillStyle = night ? '#e2f3ff' : color;
+        ctx.beginPath();
+        ctx.arc(route.px, route.py, radius, 0, 2 * Math.PI);
+        ctx.fill();
+      });
+    };
+
+    const circle = themeCircle();
+    if (!circle) {
+      drawTrails(night);
+    } else {
+      // Dibujar las dos paletas con una sola posición de las puntas. El lienzo
+      // incluye 12 px de margen a cada lado para el resplandor.
+      const box = canvas.getBoundingClientRect();
+      const x = circle.x - box.left - 12;
+      const y = circle.y - box.top - 12;
+      const nearest = Math.hypot(Math.max(0, -x, x - width), Math.max(0, -y, y - height));
+      const farthest = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+      if (circle.radius <= nearest) drawTrails(!night);
+      else if (circle.radius >= farthest) drawTrails(night);
+      else {
+        const area = new Path2D();
+        area.arc(x, y, circle.radius, 0, Math.PI * 2);
+        ctx.save();
+        ctx.clip(area);
+        drawTrails(night);
+        ctx.restore();
+        area.rect(-12, -12, width + 24, height + 24);
+        ctx.save();
+        ctx.clip(area, 'evenodd');
+        drawTrails(!night);
+        ctx.restore();
+      }
+    }
+    request = requestAnimationFrame(paint);
+  }
+  const visible = (show: boolean) => {
+    if (show && !request) request = requestAnimationFrame(paint);
+    if (!show) {
+      cancelAnimationFrame(request);
+      request = last = 0;
+    }
+  };
+  visible(true);
+  return { update, visible };
+}

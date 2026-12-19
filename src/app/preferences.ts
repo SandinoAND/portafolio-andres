@@ -33,7 +33,9 @@ function save(key: string, value: string): void {
 @Injectable({ providedIn: 'root' })
 export class Preferences {
   private readonly injector = inject(Injector);
-  private readonly selectedLanguage = signal<Language>(read('portfolio.language') === 'en' ? 'en' : 'es');
+  private readonly selectedLanguage = signal<Language>(
+    read('portfolio.language') === 'en' ? 'en' : 'es',
+  );
   private readonly system = window.matchMedia?.('(prefers-color-scheme: dark)');
   private readonly manualTheme = read('portfolio.theme');
   private readonly theme = signal<Theme>(
@@ -49,6 +51,16 @@ export class Preferences {
   readonly alternateIntro = computed(() => messages[this.language() === 'es' ? 'en' : 'es'].intro);
   readonly nextLanguage = computed(() => (this.language() === 'es' ? 'EN' : 'ES'));
   readonly dark = computed(() => this.theme() === 'dark');
+
+  private reveal?: { x: number; y: number };
+
+  /** Lee el radio ya interpolado por CSS, incluida la aceleración de la transición. */
+  readonly themeCircle = () => {
+    if (!this.reveal) return;
+    const style = getComputedStyle(document.documentElement, '::view-transition-new(root)');
+    const radius = /^circle\(([\d.]+)px/.exec(style.clipPath);
+    return radius ? { ...this.reveal, radius: Number(radius[1]) } : undefined;
+  };
 
   private readonly followSystem = () => {
     this.theme.set(this.system?.matches ? 'dark' : 'light');
@@ -129,10 +141,17 @@ export class Preferences {
     const y = top + height / 2;
     const root = document.documentElement;
     root.style.setProperty('--theme-origin', `${x}px ${y}px`);
-    root.style.setProperty(
-      '--theme-radius',
-      `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`,
-    );
-    document.startViewTransition(change);
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.style.setProperty('--theme-radius', `${radius}px`);
+    const circle = { x, y };
+    const transition = document.startViewTransition(() => {
+      this.reveal = circle;
+      change();
+    });
+    // Un segundo clic puede iniciar otro círculo antes de que termine el anterior.
+    const clear = () => {
+      if (this.reveal === circle) this.reveal = undefined;
+    };
+    transition.finished.then(clear, clear);
   }
 }

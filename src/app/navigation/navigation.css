@@ -1,77 +1,183 @@
-header,
-nav,
-.controls,
-button,
-a {
-  display: flex;
-  align-items: center;
-}
+/* Solo la barra pertenece a la zona fija. El logo y los controles
+   mantienen su posición en el documento y suben junto con la portada. */
+:host,
 header {
-  margin: 0 var(--gutter);
-  height: var(--header-height);
-  border-bottom: 1px solid var(--border);
-  gap: clamp(1rem, 4vw, 4rem);
+  display: contents;
+}
+header::before,
+header::after {
+  content: '';
+  display: block;
+  height: calc((var(--header-height) - var(--bar-height)) / 2);
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: var(--bar-height);
+  display: grid;
+  place-items: center;
+  background: var(--background);
+  font-weight: 600;
+}
+.brand,
+.controls {
+  position: absolute;
+  z-index: 6;
+  top: calc(var(--header-height) / 2);
+  translate: 0 -50%;
   font-weight: 600;
 }
 .brand {
-  margin-right: auto;
+  left: var(--gutter);
+}
+.controls {
+  right: var(--gutter);
+}
+a,
+button {
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--text);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2rem;
 }
 svg {
-  width: 1.3rem;
+  width: 1.25rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.brand {
+}
 .brand svg {
   width: 3rem;
   stroke-width: 4;
 }
+.brand:hover {
+  color: var(--link);
+}
 nav {
-  gap: clamp(1rem, 3vw, 3rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: clamp(24rem, 38vw, 35rem);
+  font-size: clamp(0.9rem, 1.1vw, 1rem);
+  padding-bottom: 4px;
 }
-a,
-button {
-  min-height: 44px;
+nav a {
+  color: var(--secondary);
+}
+nav a:is(:hover, :focus-visible, [aria-current]) {
   color: var(--text);
-  text-decoration: none;
 }
-a:hover {
-  text-decoration: underline;
+/* Un tramo por par de enlaces. El puntero no altera la lectura del avance. */
+nav a:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+nav a[aria-current] {
+  color: var(--link);
+}
+nav::before,
+.orbit::before,
+.orbit::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+}
+nav::before {
+  inset-inline: -4%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border) 16% 84%, transparent);
+}
+.orbit {
+  pointer-events: none;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(12.5% + 25% * var(--position, 0));
+  height: 1px;
+  color: var(--accent);
+}
+.orbit::before {
+  height: 2px;
+  inset-inline: 0;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.orbit::after {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  left: 100%;
+  translate: -50% 40%;
+  background: var(--link);
+  box-shadow: 0 0 9px currentColor;
 }
 .controls {
-  gap: 0.5rem;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 2rem;
+  padding: 2px;
+  gap: 2px;
+}
+button {
+  background: transparent;
+  border: none;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+}
+button:first-child {
+  padding-inline: 0.75rem;
 }
 button .translation {
   width: 1.5em;
 }
-button {
-  justify-content: center;
-  min-width: 44px;
-  gap: 0.45rem;
-  padding: 0 0.75rem;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 2rem;
-  font-size: 0.9rem;
+button:last-child {
+  background: color-mix(in srgb, var(--accent) 17%, var(--panel));
+  color: var(--link);
 }
 button:hover {
-  background: var(--panel);
-  border-color: var(--accent);
+  color: var(--panel);
+  background: var(--link);
 }
-@media (max-width: 48rem) {
-  header {
-    flex-wrap: wrap;
-    gap: 0;
-    height: auto;
-    padding-top: 0.75rem;
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a {
+    transition:
+      color 180ms,
+      background-color 180ms;
+  }
+}
+
+@media (max-width: 48rem) and (height > 28rem), (width < 36rem) {
+  header::before {
+    height: calc(var(--header-height) - var(--bar-height));
+  }
+  header::after {
+    height: 0;
+  }
+  .brand,
+  .controls {
+    top: calc((var(--header-height) - var(--bar-height)) / 2);
+  }
+  .brand svg {
+    width: 2.6rem;
   }
   nav {
-    order: 1;
-    width: 100%;
-    justify-content: space-between;
-    font-size: clamp(0.8rem, 3.6vw, 1rem);
-    gap: 0.25rem;
+    width: calc(100% - 2 * var(--gutter));
+    font-size: clamp(0.775rem, 3.6vw, 1rem);
+  }
+}
+@media (min-width: 36rem) and (max-height: 28rem) {
+  nav {
+    width: min(100% - 2 * var(--gutter) - 17rem, 30rem);
+    font-size: 0.8rem;
   }
 }

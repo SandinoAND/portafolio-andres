@@ -1,0 +1,85 @@
+/* Maqueta sustituible por la captura real de Fundación. */
+.preview {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  background: #fff3dc;
+  color: #352920;
+  display: flex;
+  flex-direction: column;
+}
+.window {
+  background: #f8e5c3;
+  padding: 2cqh 4cqw;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(12px, 2.5cqh, 16px);
+}
+.window i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a85b39;
+}
+.window span {
+  margin-left: auto;
+}
+.scene {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+}
+.brand {
+  width: 44%;
+  font-size: min(5.9cqw, 14cqh);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.04;
+}
+.brand svg {
+  width: min(7cqw, 14cqh);
+  display: block;
+  color: #216459;
+  margin-bottom: 3cqh;
+}
+.dog {
+  width: 45%;
+  max-height: 100%;
+  align-self: end;
+}
+/* Mantener la composición estable mientras el marco se ensancha. */
+@container (max-width: 28rem) {
+  .scene {
+    flex-direction: column;
+    padding-top: 4cqh;
+  }
+  .brand {
+    width: 90%;
+    text-align: center;
+    font-size: min(7.5cqw, 12cqh);
+  }
+  .brand svg {
+    display: none;
+  }
+  .dog {
+    min-height: 0;
+    width: min(76%, 58cqh);
+    align-self: center;
+  }
+}
+
+:host-context(.thumbnail) .window,
+:host-context(.thumbnail) .brand {
+  display: none;
+}
+:host-context(.thumbnail) .scene {
+  padding: 0;
+}
+:host-context(.thumbnail) .dog {
+  width: 80%;
+  align-self: center;
+}

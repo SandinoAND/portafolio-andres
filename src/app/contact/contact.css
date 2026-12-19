@@ -1,3 +1,8 @@
+/* Reservar recorrido para que Contacto tenga su propia posición al final. */
+footer {
+  min-height: 52svh;
+  align-content: center;
+}
 .contacts {
   color: var(--secondary);
   line-height: 1.55;

@@ -22,10 +22,8 @@ import { ProjectCard } from '../project-card/project-card';
 export class Projects {
   protected readonly projects = projects;
   protected readonly secondary = secondaryProjects;
-  protected readonly technologies = [
-    ...new Set([...projects, ...secondaryProjects].flatMap((project) => project.technologies)),
-  ];
   protected readonly text = inject(Preferences).text;
+  readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
   private scroll?: ReturnType<typeof onScroll>;
 

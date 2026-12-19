@@ -6,7 +6,7 @@ import type { Project } from '../portfolio';
 @Component({
   selector: 'app-project-card',
   templateUrl: './project-card.html',
-  styleUrl: './project-card.css',
+  styleUrls: ['./project-card.css', './preview.css'],
 })
 export class ProjectCard {
   readonly project = input.required<Project>();

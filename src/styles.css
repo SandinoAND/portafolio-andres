@@ -23,6 +23,8 @@
   --accent: light-dark(#507b69, #829ed1);
   --gutter: clamp(1.25rem, 6vw, 7rem);
   --header-height: 5.5rem;
+  --bar-height: 4rem;
+  scroll-padding-top: var(--bar-height);
   /* Duración en milisegundos (0 o más). Solo se anima el cambio manual. */
   --theme-duration: 800ms;
   /* Duraciones del fundido en milisegundos (0 o más). Se suman en secuencia. */
@@ -41,6 +43,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* El navegador desplaza las anclas y Anime.js lee el recorrido real. */
+  :root {
+    scroll-behavior: smooth;
+  }
   ::view-transition-new(root) {
     animation: reveal-theme var(--theme-duration) ease-in-out both;
   }
@@ -114,18 +120,45 @@ button {
   outline: 3px solid var(--link);
   outline-offset: 4px;
 }
-@media (max-width: 42rem) {
+@media (max-width: 48rem) {
   :root {
-    --header-height: 4.5rem;
+    --header-height: 7.75rem;
+  }
+}
+
+/* En horizontal el encabezado compacto deja sitio para la ficha. */
+@media (min-width: 36rem) and (max-height: 28rem) {
+  :root {
+    --header-height: 4rem;
   }
 }
 
 .portfolio-section {
   padding: clamp(3rem, 7vw, 7rem) var(--gutter);
 }
+/* La barra identifica cada sección. Conservar los encabezados para lectores de pantalla. */
 .portfolio-section > h2 {
-  font-size: clamp(2.5rem, 5vw, 5.5rem);
-  margin-bottom: 2rem;
-  letter-spacing: -0.05em;
-  line-height: 1.1;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* La capa nueva del lienzo sigue en vivo durante la expansión del tema.
+   Se oculta la captura anterior para no duplicar las estelas. */
+@media (prefers-reduced-motion: no-preference) {
+  app-cover .drawing canvas {
+    view-transition-name: cover-trails;
+  }
+  ::view-transition-old(cover-trails) {
+    display: none;
+  }
+  ::view-transition-group(cover-trails),
+  ::view-transition-new(cover-trails) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
 }

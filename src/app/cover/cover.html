@@ -1,43 +1,54 @@
-<section aria-labelledby="name">
-  <div class="intro">
-    <p class="role">
-      <span class="translation">{{ text().role }}</span>
-    </p>
-    <h1 id="name">Andrés<br />Sandino</h1>
-    <p class="summary" [attr.data-alternate]="alternateIntro()">
-      <span class="translation">{{ text().intro }}</span>
-    </p>
-    <div class="actions">
-      <button type="button" disabled>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
-        </svg>
-        {{ text().download }}
-      </button>
-      <a [attr.href]="whatsapp || null" [attr.aria-disabled]="!whatsapp">
-        {{ text().connect }}
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.6-5A9 9 0 1 1 9 19Z" /></svg>
-      </a>
+<div #track class="track">
+  <section aria-labelledby="name">
+    <div class="intro">
+      <p class="role">
+        <span class="translation">{{ text().role }}</span>
+      </p>
+      <h1 id="name">Andrés<br />Sandino</h1>
+      <p class="summary" [attr.data-alternate]="alternateIntro()">
+        <span class="translation">{{ text().intro }}</span>
+      </p>
+      <div class="actions">
+        <button type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
+          </svg>
+          {{ text().download }}
+        </button>
+        <a [attr.href]="whatsapp || null" [attr.aria-disabled]="!whatsapp">
+          {{ text().connect }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.6-5A9 9 0 1 1 9 19Z" /></svg>
+        </a>
+      </div>
     </div>
-  </div>
-  <figure aria-hidden="true">
-    <svg viewBox="-300 -300 600 600">
-      <g transform="rotate(-20)">
-        @for (ring of rings; track $index) {
-          <ellipse [attr.transform]="ring.transform" [attr.rx]="ring.width" ry="68" />
+    <div #origin class="origin" aria-hidden="true">
+      <svg viewBox="0 0 500 500" fill="none" stroke="var(--accent)" stroke-width="3">
+        @for (path of still; track $index) {
+          <path [attr.d]="path" [attr.opacity]="1 - $index * 0.08" />
         }
-      </g>
-      <path
-        d="M-290 -280h20m-10-10v20M270-280h20m-10-10v20M-290 280h20m-10-10v20M270 280h20m-10-10v20"
-      />
+      </svg>
+    </div>
+  </section>
+</div>
+<app-projects>
+  <figure #frame aria-hidden="true">
+    <canvas aria-hidden="true"></canvas>
+    <svg class="outline" aria-hidden="true">
+      @if (mesh) {
+        <svg class="mesh" viewBox="0 0 500 500" preserveAspectRatio="none">
+          <path class="depth" [attr.d]="mesh.depth" />
+          <path class="links" [attr.d]="mesh.links" />
+          <path class="nodes" [attr.d]="mesh.dots" />
+          <path class="halo" [attr.d]="mesh.hubs" />
+          <path class="hubs" [attr.d]="mesh.hubs" />
+        </svg>
+      }
+      @for (inset of [3, 9, 15]; track inset) {
+        <g [style.--i]="$index" [style.--inset.px]="inset">
+          <rect class="trail" pathLength="100" />
+          <rect class="tip" pathLength="100" />
+        </g>
+      }
     </svg>
   </figure>
-  <div class="foot">
-    <a href="#proyectos">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7" /></svg>
-      <span class="translation">{{ text().explore }}</span>
-    </a>
-    <app-scroll-demo aria-hidden="true" />
-    <span class="translation">Fig. 01 &nbsp; / &nbsp; {{ text().figure }}</span>
-  </div>
-</section>
+</app-projects>

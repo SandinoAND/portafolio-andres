@@ -4,11 +4,10 @@ import { About } from './about/about';
 import { Contact } from './contact/contact';
 import { Cover } from './cover/cover';
 import { Navigation } from './navigation/navigation';
-import { Projects } from './projects/projects';
 
 /** Define el orden de los componentes de la página. */
 @Component({
-  imports: [Navigation, Cover, Projects, About, RouterOutlet, Contact],
+  imports: [Navigation, Cover, About, RouterOutlet, Contact],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
