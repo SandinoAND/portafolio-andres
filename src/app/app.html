@@ -1,7 +1,9 @@
 <div id="inicio" tabindex="-1"></div>
 <app-navigation />
 <main>
-  <app-cover />
+  <app-cover #cover />
+  <app-projects #projects />
+  <app-motion-canvas [from]="cover" [to]="projects" />
   <app-about />
   <router-outlet />
 </main>

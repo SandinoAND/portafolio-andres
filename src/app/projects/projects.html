@@ -2,15 +2,14 @@
   <div class="portfolio-section">
     <h2 id="featured">{{ text().featured }}</h2>
     <div #stage class="stage">
-      <ng-content />
-      <div class="cards">
+      <div #cards class="cards">
         @for (project of projects; track project.name) {
-          <div class="piece">
+          <div #piece class="piece">
             <app-project-card [project]="project" />
             <button
               type="button"
               [attr.aria-label]="project.name"
-              (click)="select($index)"
+              (click)="select($index, $event)"
             ></button>
           </div>
         }
@@ -21,7 +20,7 @@
             </svg>
             {{ text().moreProjects }}
           </div>
-          <div class="secondary" role="group" [attr.aria-label]="text().moreProjects">
+          <div class="secondary" role="group" tabindex="-1" [attr.aria-label]="text().moreProjects">
             @for (item of secondary; track item.name) {
               <app-project-card [project]="item" />
             }
@@ -29,7 +28,7 @@
           <button
             type="button"
             [attr.aria-label]="text().moreProjects"
-            (click)="select(projects.length)"
+            (click)="select(projects.length, $event)"
           ></button>
         </div>
       </div>

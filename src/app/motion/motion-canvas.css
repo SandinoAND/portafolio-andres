@@ -1,3 +1,17 @@
+:host {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.anchor {
+  position: relative;
+}
+.anchor.pinned {
+  position: sticky;
+  top: var(--bar-height);
+  height: calc(100vh - var(--bar-height));
+}
 figure {
   position: absolute;
   inset: -21px;
@@ -73,8 +87,4 @@ canvas {
 .halo {
   stroke-width: 24;
   opacity: 0.17;
-}
-
-figure {
-  z-index: 1;
 }

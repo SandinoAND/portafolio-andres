@@ -1,4 +1,4 @@
-import { framePoints } from './outline';
+import { framePoints } from './geometry';
 
 describe('Estelas de portada', () => {
   it('inicia diez recorridos cerrados y distintos', () => {

@@ -9,18 +9,12 @@ los estilos CSS y la lógica TypeScript de su componente.
   Las anclas usan el desplazamiento suave del navegador y Anime.js sincroniza la estela entre
   anclas. Prueba bajar y subir por el carrusel, navegar con Tab y Enter y volver
   desde Contacto. Con movimiento reducido la punta salta entre secciones.
+- [motion/](motion/README.md) controla el único lienzo de la página. En app.html,
+  Portada y Proyectos son secciones hermanas y se conectan a MotionCanvas mediante from y to.
 - `projects/` muestra las fichas con las tecnologías de cada proyecto.
 - `about/` organiza la formación, el perfil, los intereses y la colaboración.
 - `contact/` contiene el pie de página y el enlace para volver al inicio.
-- `cover/cover.html` contiene el nombre, las acciones y el marco que se proyecta en Proyectos.
-  `cover.ts` sincroniza la posición y el tamaño del marco con el scroll mediante Anime.js.
-  Diez estelas verdes en claro y azules en oscuro recorren la cinta. Abre `/?figura=red`
-  para comparar la red neuronal de `neural.ts`. `outline.ts` transforma ambas figuras en el mismo marco.
-  En `trails.ts` se dibujan el brillo, las puntas y las colas sobre un lienzo.
-  El SVG de `outline.css` mantiene el marco fijo con movimiento reducido. En `cover.css` ajusta `--travel` (scroll adicional)
-  y `--reveal` (inicio del fundido). `project-card/preview.css` presenta la maqueta de Fundación en la primera tarjeta.
-  Al detenerte, el marco mantiene su posición y los trazos siguen avanzando. Sube para
-  invertir el recorrido. En móvil el marco rodea la primera ficha. Con movimiento reducido la cinta y el marco son estáticos.
+- `cover/cover.html` contiene el nombre, las acciones y el origen de la figura.
   La descarga permanece deshabilitada. Añade la URL completa en `contact.whatsapp`
   de `portfolio.ts` para habilitar Conectar.
 - `portfolio.ts` reúne los proyectos y los canales de contacto. Cada entrada de

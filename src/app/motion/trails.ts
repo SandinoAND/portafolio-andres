@@ -1,4 +1,4 @@
-import { framePoints } from './outline';
+import { framePoints } from './geometry';
 
 // Intensidad del resplandor de las líneas y las puntas (0 a 1).
 const glowIntensity = 1;

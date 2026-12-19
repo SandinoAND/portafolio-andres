@@ -10,6 +10,7 @@ import { animate, onScroll } from 'animejs';
 import { cardPosition, clockwiseTarget } from './exchange';
 import { Preferences } from '../preferences';
 import { projects, secondaryProjects } from '../portfolio';
+import type { MotionTarget } from '../motion/scenes';
 import { ProjectCard } from '../project-card/project-card';
 
 /** Sincroniza el carrusel de destacados con el scroll y la selección de miniaturas. */
@@ -19,18 +20,36 @@ import { ProjectCard } from '../project-card/project-card';
   templateUrl: './projects.html',
   styleUrl: './projects.css',
 })
-export class Projects {
+export class Projects implements MotionTarget {
   protected readonly projects = projects;
   protected readonly secondary = secondaryProjects;
   protected readonly text = inject(Preferences).text;
-  readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+  private readonly stage = viewChild.required<ElementRef<HTMLElement>>('stage');
+  private readonly cards = viewChild.required<ElementRef<HTMLElement>>('cards');
+  private readonly first = viewChild.required<ElementRef<HTMLElement>>('piece');
+
+  /** La lista móvil enmarca solo la primera ficha. En escritorio se fija todo el escenario. */
+  motionTarget() {
+    return {
+      section: this.track().nativeElement,
+      stage: this.stage().nativeElement,
+      content: this.cards().nativeElement,
+      height: () =>
+        this.scroll
+          ? this.stage().nativeElement.getBoundingClientRect().height
+          : this.first().nativeElement.offsetHeight,
+      pinned: () => !!this.scroll,
+    };
+  }
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
   private scroll?: ReturnType<typeof onScroll>;
 
+  private keyboardTarget?: HTMLElement;
   private selection?: ReturnType<typeof animate>;
   private readonly stopSelection = () => {
     this.selection?.cancel();
     this.selection = undefined;
+    this.keyboardTarget = undefined;
   };
 
   // Margen inicial y final en % de la altura total de la pista (0 a 10).
@@ -63,7 +82,7 @@ export class Projects {
           sync: true,
         });
         this.scroll = scroll;
-        const cards = Array.from(track.querySelectorAll<HTMLElement>('.cards > *'));
+        const cards = Array.from(this.cards().nativeElement.children) as HTMLElement[];
         const state = { progress: 0 };
         // Una única posición para las cuatro tarjetas. Sin temporizadores
         // entre pasos, la misma posición de scroll siempre da la misma vista.
@@ -71,7 +90,16 @@ export class Projects {
           cards.forEach((card, index) => {
             const pose = cardPosition(index, state.progress, this.pause);
             // Al empezar a verse las fichas, sus enlaces sustituyen al botón de selección.
+            const opening =
+              pose.compact < 0.38 &&
+              this.keyboardTarget === card &&
+              card.contains(document.activeElement);
             card.classList.toggle('thumbnail', pose.compact >= 0.38);
+            if (opening) {
+              // El botón desaparece al ampliarse. Conservar el foco sin desplazar la página.
+              this.keyboardTarget = undefined;
+              card.querySelector<HTMLElement>('h3, .secondary')?.focus({ preventScroll: true });
+            }
             card.style.setProperty('--compact', String(pose.compact));
             card.style.setProperty('--x', String(pose.x));
             card.style.setProperty('--row', String(pose.row));
@@ -117,9 +145,11 @@ export class Projects {
     });
   }
 
-  protected select(index: number) {
+  protected select(index: number, event: MouseEvent) {
     if (!this.scroll) return;
     this.stopSelection();
+    if (event.detail === 0)
+      this.keyboardTarget = this.cards().nativeElement.children[index] as HTMLElement;
     const { offsetStart, offsetEnd, progress } = this.scroll;
     const target = clockwiseTarget(index, progress);
     const cursor = { progress };

@@ -23,8 +23,10 @@ describe('App', () => {
     for (const target of targets) expect(page.querySelector(target)).toBeTruthy();
     expect(page.querySelector('app-cover .role')?.textContent).toContain('Ingeniero de sistemas');
     expect(page.querySelector('app-cover .foot')).toBeNull();
-    expect(page.querySelectorAll('app-cover .outline .tip')).toHaveLength(3);
-    expect(page.querySelector('#proyectos .stage > figure canvas')).toBeTruthy();
+    expect(page.querySelectorAll('app-motion-canvas .outline .tip')).toHaveLength(3);
+    expect(page.querySelector('main > app-cover + app-projects')).toBeTruthy();
+    expect(page.querySelector('main > app-motion-canvas canvas')).toBeTruthy();
+    expect(page.querySelectorAll('canvas')).toHaveLength(1);
     expect(page.querySelectorAll('.dog')).toHaveLength(1);
     expect(page.querySelector('#proyectos .piece:first-child .dog')).toBeTruthy();
     expect(page.querySelector('.actions button:disabled')).toBeTruthy();

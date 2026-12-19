@@ -1,8 +1,3 @@
-:host {
-  /* Al girar la pantalla el lienzo puede conservar el ancho anterior un fotograma. */
-  overflow-x: clip;
-}
-
 section {
   margin: 0 var(--gutter);
   min-height: calc(100svh - var(--header-height));
@@ -106,6 +101,8 @@ h1 {
   /* Desplazamiento adicional de la página en alturas de pantalla (70 a 140svh). */
   --travel: 100svh;
   padding-bottom: var(--travel);
+  /* El destino alcanza la barra al terminar la pista. */
+  margin-bottom: calc(var(--bar-height) - 100vh);
 }
 .origin {
   position: relative;
@@ -113,14 +110,6 @@ h1 {
   width: min(90%, 58svh);
   aspect-ratio: 1.04;
 }
-app-projects {
-  display: block;
-}
-/* El ancla llega debajo de la barra al terminar el recorrido de Anime.js. */
-.moving + app-projects {
-  margin-top: calc(var(--bar-height) - 100vh);
-}
-
 @media (max-width: 46rem) {
   .moving {
     --travel: 62svh;
@@ -160,7 +149,4 @@ app-projects {
   width: 100%;
   height: 100%;
   position: absolute;
-}
-.track:not(.moving) + app-projects figure {
-  grid-area: 1 / 1 / 2 / 2;
 }

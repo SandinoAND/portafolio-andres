@@ -1,0 +1,22 @@
+<div #anchor class="anchor">
+  <figure #frame aria-hidden="true">
+    <canvas aria-hidden="true"></canvas>
+    <svg class="outline" aria-hidden="true">
+      @if (mesh) {
+        <svg class="mesh" viewBox="0 0 500 500" preserveAspectRatio="none">
+          <path class="depth" [attr.d]="mesh.depth" />
+          <path class="links" [attr.d]="mesh.links" />
+          <path class="nodes" [attr.d]="mesh.dots" />
+          <path class="halo" [attr.d]="mesh.hubs" />
+          <path class="hubs" [attr.d]="mesh.hubs" />
+        </svg>
+      }
+      @for (inset of [3, 9, 15]; track inset) {
+        <g [style.--i]="$index" [style.--inset.px]="inset">
+          <rect class="trail" pathLength="100" />
+          <rect class="tip" pathLength="100" />
+        </g>
+      }
+    </svg>
+  </figure>
+</div>

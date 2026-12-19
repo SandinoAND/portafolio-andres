@@ -116,7 +116,7 @@ button {
   font: inherit;
   cursor: pointer;
 }
-:is(button, a):focus-visible {
+:is(button, a, .piece h3, .secondary):focus-visible {
   outline: 3px solid var(--link);
   outline-offset: 4px;
 }
@@ -150,7 +150,7 @@ button {
 /* La capa nueva del lienzo sigue en vivo durante la expansión del tema.
    Se oculta la captura anterior para no duplicar las estelas. */
 @media (prefers-reduced-motion: no-preference) {
-  app-cover .drawing canvas {
+  app-motion-canvas .drawing canvas {
     view-transition-name: cover-trails;
   }
   ::view-transition-old(cover-trails) {
