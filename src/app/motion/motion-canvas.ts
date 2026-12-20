@@ -23,7 +23,6 @@ export class MotionCanvas {
   private readonly motion = inject(MotionService);
   protected readonly mesh = this.motion.mesh;
   private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly anchor = viewChild.required<ElementRef<HTMLElement>>('anchor');
   private readonly frame = viewChild.required<ElementRef<HTMLElement>>('frame');
 
   constructor() {
@@ -32,7 +31,6 @@ export class MotionCanvas {
       if (!window.matchMedia || !window.ResizeObserver) return;
       const disconnect = this.motion.connect(this.from().motionOrigin(), this.to().motionTarget(), {
         layer: this.host.nativeElement,
-        anchor: this.anchor().nativeElement,
         frame: this.frame().nativeElement,
       });
       destroy.onDestroy(disconnect);

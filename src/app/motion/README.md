@@ -5,11 +5,13 @@ las secciones. Los parámetros `from` y `to` conectan la portada con Proyectos.
 Cada sección conoce sus elementos internos y expone las referencias necesarias
 mediante los contratos de [scenes.ts](scenes.ts).
 
-- [motion-canvas.ts](motion-canvas.ts) aporta la capa, el ancla fija y el marco.
+- [motion-canvas.ts](motion-canvas.ts) aporta la capa y el marco.
   La capa ignora los eventos del puntero para que las tarjetas sigan siendo interactivas.
 - [motion.service.ts](motion.service.ts) mide los extremos, vincula Anime.js al
   scroll y libera los observadores al desmontar el componente. La capa toma la
-  altura de la sección de destino para salir con ella al terminar el carrusel.
+  altura de la sección de destino y comparte su pausa bajo la barra mediante .hold.
+  Al seleccionar, bindFrame permite a Proyectos
+  desplazar y redimensionar el mismo marco.
 - [scenes.ts](scenes.ts) separa el desplazamiento horizontal, la transformación
   de la figura y la entrada de las tarjetas. El recorrido se invierte al subir.
 - [geometry.ts](geometry.ts) convierte la cinta en tres contornos. La variante
@@ -20,9 +22,11 @@ mediante los contratos de [scenes.ts](scenes.ts).
   o el progreso de la forma.
 
 La distancia adicional de scroll sigue en [cover.css](../cover/cover.css)
-con `--travel` de 100svh o 62svh. La fracción `--reveal` de 0,68 marca el
-inicio del fundido. Con movimiento reducido la portada muestra la cinta estática,
-el lienzo se detiene y el SVG enmarca la primera ficha de la lista.
+con `--travel` de 100svh o 62svh. La figura completa el contorno al 68 % (`--reveal`).
+En [scenes.ts](scenes.ts), la ficha aparece del 52 al 90 % del recorrido
+y las miniaturas suben con la página sin fundido. En móvil la fila se muestra
+al completarse el contorno para dejar libre la figura de portada. Con movimiento reducido la portada muestra la cinta estática,
+el lienzo se detiene y el SVG enmarca la ficha activa.
 
 ## Extender el recorrido
 
@@ -38,5 +42,5 @@ Ejecutar `npm run build` y `npm test -- --watch=false`. Con `npm start`, bajar
 a media transición y detenerse. Las puntas siguen avanzando mientras el marco
 se queda quieto. Continuar hasta Proyectos, seleccionar las miniaturas con
 Tab y Enter, volver a Inicio y cambiar el tema. Repetir con pantalla estrecha
-y movimiento reducido. El marco debe quedar a 21 px de las tarjetas tanto
-en la lista móvil como en el escenario fijo de escritorio.
+y movimiento reducido. El marco debe quedar a 21 px del panel activo tanto
+en móvil como en escritorio.

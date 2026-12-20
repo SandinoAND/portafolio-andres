@@ -1,5 +1,5 @@
 @let item = project();
-<article>
+<div class="card">
   @if (item.visual) {
     <div class="visual" aria-hidden="true">
       @if (item.visual === 'paw') {
@@ -69,33 +69,49 @@
       }
     </div>
   }
-  <div class="caption">
-    @if (item.exampleNetworks) {
-      <small>{{ text().exampleProject }}</small>
-    }
-    <h3 tabindex="-1">{{ item.name }}</h3>
-    <div class="details">
-      <p>{{ item.contribution[preferences.language()] }}</p>
-      <div class="tags">
-        @for (tech of item.technologies; track tech) {
-          <span>{{ tech }}</span>
-        } @empty {
-          {{ text().pendingTech }}
-        }
-      </div>
-      @if (item.exampleNetworks; as networks) {
-        <p class="networks">{{ networks.join(' · ') }}</p>
+  @if (!thumbnail()) {
+    <div class="caption">
+      @if (item.exampleNetworks) {
+        <small>{{ text().exampleProject }}</small>
       }
-      @if (item.github || item.deployment) {
-        <div class="links">
+      <h3>{{ item.name }}</h3>
+      <div class="details">
+        <div>
+          <h4>{{ text().contribution }}</h4>
+          <p>{{ item.contribution[preferences.language()] }}</p>
+        </div>
+        <div class="tools">
+          <h4>{{ text().technologies }}</h4>
+          <dl>
+            @for (tech of item.technologies; track tech.name) {
+              <div>
+                <dt>{{ tech.name }}</dt>
+                <dd>{{ tech.use?.[preferences.language()] ?? text().pendingUse }}</dd>
+              </div>
+            } @empty {
+              <div>
+                <dt>{{ text().tool }}</dt>
+                <dd>{{ text().pendingUse }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+        <div>
+          <h4>{{ text().links }}</h4>
+          @if (item.exampleNetworks; as networks) {
+            <p class="networks">{{ networks.join(' · ') }}</p>
+          }
           @if (item.github) {
             <a [href]="item.github">GitHub ↗</a>
           }
           @if (item.deployment) {
             <a [href]="item.deployment">{{ text().preview }} ↗</a>
           }
+          @if (!item.github && !item.deployment && !item.exampleNetworks) {
+            {{ text().pending }}
+          }
         </div>
-      }
+      </div>
     </div>
-  </div>
-</article>
+  }
+</div>

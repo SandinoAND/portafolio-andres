@@ -1,131 +1,208 @@
+/* El espacio posterior limita la pausa sin capturar rueda ni gestos. */
+section::after {
+  content: '';
+  display: block;
+  height: var(--project-pause);
+}
 .portfolio-section {
-  position: relative;
-  --frame-space: 34px;
-  padding: var(--frame-space) max(var(--frame-space), 2.6vw);
-}
-.stage {
-  position: relative;
-  display: grid;
-  gap: 2rem;
-}
-.cards {
-  display: contents;
-  transform-origin: top left;
-}
-.entering .cards {
-  display: grid;
-  gap: 2rem;
-  opacity: var(--entry);
-}
-.entering:not(.pinned) .piece:not(:first-child) {
-  opacity: clamp(0, (var(--entry) - 0.8) * 5, 1);
-}
-section:not(.pinned) .piece:not(.more) {
-  min-height: calc(100svh - var(--bar-height) - 2 * var(--frame-space));
-  display: grid;
-}
-.pinned {
-  /* Distancia por paso en alturas de ventana (80 a 200vh). */
-  --travel: 85vh;
-  height: calc(100vh + 4 * var(--travel));
-}
-.pinned .portfolio-section {
+  /* Referencia de offsetTop para el marco compartido con la portada. */
   position: sticky;
   top: var(--bar-height);
-  height: calc(100vh - var(--bar-height));
-  display: flex;
-  flex-direction: column;
+  --space: clamp(1.75rem, 4.5svh, 3rem);
+  padding: var(--space) max(2rem, 4vw);
+  max-width: 116rem;
+  margin: auto;
 }
-.pinned .stage {
-  flex: 1;
-  display: block;
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(8.5rem, 26svh, 17%);
+  grid-template-areas: 'panel selector';
+  gap: clamp(2.5rem, 3vw, 4rem);
 }
-.pinned .cards {
-  height: 100%;
+#project-panel {
+  grid-area: panel;
   position: relative;
+  min-height: 0;
+}
+.content,
+article,
+app-project-card {
   display: block;
-  isolation: isolate;
-  --gap: min(1rem, 2vh);
-}
-.pinned .cards > * {
-  /* El espacio libre determina tanto la altura como el desplazamiento.
-     En el carril cada unidad de fila equivale a un tercio con separación. */
-  --free: calc((100% + var(--gap)) * 2 / 3 * var(--compact) + 24% * var(--arc));
-  position: absolute;
-  left: calc((80% + var(--gap) / 2) * var(--x));
-  width: calc(80% - var(--gap) / 2 - 60% * var(--compact) - 19% * var(--arc));
-  height: calc(100% - var(--free));
-  top: calc(var(--free) * var(--row) / 2);
-  rotate: var(--tilt);
-  transform-origin: center calc(50% * var(--row));
-}
-.pinned .piece > app-project-card {
   height: 100%;
 }
-.piece > button,
-.preview {
-  display: none;
+.content {
+  transform-origin: top left;
 }
-.pinned .thumbnail > button {
-  display: block;
+.entering .content {
+  opacity: var(--entry);
+}
+.selector {
+  grid-area: selector;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+.thumbnail {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: 0;
+  background: var(--panel);
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  container-type: inline-size;
+  overflow: hidden;
+}
+.thumbnail:hover,
+.thumbnail[aria-pressed='true'] {
+  border-color: var(--link);
+}
+.label {
+  font-size: clamp(0.68rem, 12cqw, 1rem);
+  font-weight: 600;
+  padding: clamp(0.4rem, 1svh, 0.65rem) 0;
+  color: var(--secondary);
+}
+[aria-pressed='true'] .label {
+  color: var(--panel);
+  background: var(--link);
+}
+.more svg {
+  width: 100%;
+  height: 100%;
+  padding: min(2svh, 8cqw);
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+.collection {
+  height: 100%;
+  padding: clamp(1rem, 2vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  overflow: auto;
+}
+.collection > h3 {
+  font-size: 1.5rem;
+  margin-bottom: 1rem;
+}
+.route {
   position: absolute;
   inset: 0;
   width: 100%;
-  border: 1px solid transparent;
-  border-radius: 1rem;
-  background: transparent;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+  fill: none;
+  opacity: 0;
+  color: light-dark(var(--accent), #79baffbb);
+  stroke: light-dark(var(--accent), #9dbfff);
+  stroke-linecap: round;
+  stroke-width: 1.4;
 }
-.thumbnail > button:hover {
-  border-color: var(--accent);
+/* El segundo trazo sigue el mismo segmento SVG y aporta el halo del marco. */
+.route use {
+  stroke-width: 6;
+  stroke: light-dark(color-mix(in srgb, var(--accent) 5.5%, transparent), #9dbfff1f);
+}
+.route g {
+  stroke: none;
+}
+.route .core {
+  fill: light-dark(var(--accent), #e2f3ff);
+}
+@media (min-width: 46.01rem) {
+  .layout {
+    grid-template-rows: max(26rem, calc(100svh - var(--bar-height) - 2 * var(--space)));
+  }
 }
 .secondary {
   display: grid;
   gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
 }
-.pinned .more {
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
+.stack,
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
 }
-.pinned .preview {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  text-align: center;
-  border-radius: inherit;
-  background: var(--panel);
-  color: var(--link);
-  gap: 1.5vh;
-  padding: 0.4rem;
-  font-size: 0.9rem;
+.stack {
+  margin-top: 1.5rem;
+  column-gap: 1.5rem;
+}
+h3,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+h3 {
+  font-size: 1rem;
   font-weight: 600;
-  pointer-events: none;
-  /* --compact va de 1 a 0 al crecer. El icono se apaga de 0.85 a 0.30. */
-  opacity: clamp(0, (var(--compact) - 0.3) / 0.55, 1);
 }
-.preview svg {
-  width: min(2.5rem, 6vh);
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 2;
+li {
+  border-radius: 2rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--border);
+  color: var(--secondary);
 }
-.pinned .secondary {
-  height: 100%;
-  padding: min(2vw, 3vh);
-  gap: min(1.5vw, 2vh);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: safe center;
-  overflow: auto;
-  /* Las fichas entran de 0.38 a 0.10, con un breve fundido cruzado. */
-  opacity: clamp(0, (0.38 - var(--compact)) / 0.28, 1);
+@media (max-width: 46rem) {
+  /* El espacio posterior limita la pausa sin capturar rueda ni gestos. */
+section::after {
+  content: '';
+  display: block;
+  height: var(--project-pause);
 }
-.pinned .thumbnail .secondary {
-  visibility: hidden;
+.portfolio-section {
+    padding: 1.5rem;
+  }
+  .layout {
+    --thumb-height: clamp(6rem, 26vw, 9rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'selector' 'panel';
+    gap: 2.25rem;
+  }
+  .content > article {
+    height: max(27rem, calc(100svh - var(--bar-height) - var(--thumb-height) - 5.25rem));
+  }
+  .selector {
+    translate: var(--row-x, 0px) var(--row-offset, 0px);
+    grid-template-rows: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.875rem;
+  }
+  .label {
+    display: grid;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.2rem 0;
+    font-size: clamp(0.6rem, 14cqw, 0.85rem);
+  }
+  .thumbnail {
+    height: var(--thumb-height);
+    /* Al volver con Mayús + Tab, centrar la fila junto con el panel para
+       que el navegador no retroceda hasta la entrada de la portada. */
+    scroll-margin-bottom: max(0px, 100svh - var(--bar-height) - 3rem - var(--thumb-height));
+  }
 }
-@media (max-height: 32rem) {
-  .pinned .preview {
-    gap: 0.25rem;
+
+@media (min-width: 46.01rem) and (max-height: 42rem) {
+  .collection {
+    padding: 0.9rem;
+  }
+  .collection > h3 {
+    font-size: 1.25rem;
+    margin-bottom: 0.5rem;
+  }
+  .stack {
+    margin-top: 0.7rem;
+  }
+  li {
+    padding-block: 0.15rem;
   }
 }

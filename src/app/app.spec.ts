@@ -27,30 +27,42 @@ describe('App', () => {
     expect(page.querySelector('main > app-cover + app-projects')).toBeTruthy();
     expect(page.querySelector('main > app-motion-canvas canvas')).toBeTruthy();
     expect(page.querySelectorAll('canvas')).toHaveLength(1);
-    expect(page.querySelectorAll('.dog')).toHaveLength(1);
-    expect(page.querySelector('#proyectos .piece:first-child .dog')).toBeTruthy();
+    expect(page.querySelector('#project-panel .dog')).toBeTruthy();
     expect(page.querySelector('.actions button:disabled')).toBeTruthy();
     expect(page.querySelector('.actions a')?.hasAttribute('href')).toBe(false);
     expect(page.querySelector('footer#contacto')).toBeTruthy();
   });
 
-  it('conserva las tecnologías en cada ficha y omite el resumen general', async () => {
+  it('conserva el orden del selector y resume las tecnologías sin duplicados', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const page: HTMLElement = fixture.nativeElement;
-    const tags = Array.from(page.querySelectorAll('.tags span'), (tag) => tag.textContent);
+    const names = () =>
+      Array.from(page.querySelectorAll('.selector .label'), (el) => el.textContent.trim());
+    const buttons = page.querySelectorAll<HTMLButtonElement>('.selector button');
+    expect(names()).toEqual(['Fundación', 'Room', 'SmartRoom', 'Más proyectos']);
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
     expect(page.querySelector('.stack')).toBeNull();
-    expect(tags).toContain('Anime.js');
-    const names = Array.from(
-      page.querySelectorAll('.cards > .piece > app-project-card h3'),
-      (title) => title.textContent.trim(),
-    );
-    expect(names).toEqual(['Fundación Dejando Huellas Felices', 'SmartRoom', 'Room']);
+    expect(page.querySelector('article')?.querySelector('a')).toBeNull();
+    for (const i of [1, 0, 2, 3]) {
+      buttons[i].click();
+      await fixture.whenStable();
+      expect(page.querySelector('#project-panel h3')?.textContent).toContain(names()[i]);
+      expect(page.querySelectorAll('[aria-pressed=true].thumbnail')).toHaveLength(1);
+      expect(buttons[i].getAttribute('aria-pressed')).toBe('true');
+    }
+    expect(names()).toEqual(['Fundación', 'Room', 'SmartRoom', 'Más proyectos']);
+    expect(page.querySelector('.secondary dt')?.textContent).toBe('Angular');
+    expect(Array.from(page.querySelectorAll('.stack li'), (tag) => tag.textContent)).toEqual([
+      'Angular',
+      'TypeScript',
+      'CSS',
+      'Anime.js',
+    ]);
     expect(page.querySelector('.more')?.textContent).toContain('Más proyectos');
     expect(page.querySelector('dialog')).toBeNull();
     expect(page.querySelectorAll('.secondary article')).toHaveLength(2);
     expect(page.querySelector('.secondary .networks')?.textContent).toContain('Instagram');
-    expect(page.querySelector('article')?.querySelector('a')).toBeNull();
     expect(page.querySelector('article a[href*="github.com"]')).toBeTruthy();
   });
 

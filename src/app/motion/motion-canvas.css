@@ -4,13 +4,10 @@
   pointer-events: none;
   z-index: 1;
 }
-.anchor {
-  position: relative;
-}
-.anchor.pinned {
+.hold {
   position: sticky;
   top: var(--bar-height);
-  height: calc(100vh - var(--bar-height));
+  height: calc(100% - var(--project-pause));
 }
 figure {
   position: absolute;

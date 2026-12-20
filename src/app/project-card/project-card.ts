@@ -9,6 +9,7 @@ import type { Project } from '../portfolio';
   styleUrls: ['./project-card.css', './preview.css'],
 })
 export class ProjectCard {
+  readonly thumbnail = input(false);
   readonly project = input.required<Project>();
   protected readonly preferences = inject(Preferences);
   protected readonly text = this.preferences.text;

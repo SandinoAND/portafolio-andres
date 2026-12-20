@@ -1,4 +1,7 @@
 main {
+  /* Pausa compartida por la ficha y su lienzo, en píxeles de scroll.
+     Con 0px se elimina la pausa. */
+  --project-pause: clamp(100px, 18svh, 180px);
   position: relative;
   overflow-x: clip;
 }
@@ -7,4 +10,10 @@ app-projects,
 app-about,
 app-contact {
   display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main {
+    --project-pause: 0px;
+  }
 }

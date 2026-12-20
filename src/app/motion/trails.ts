@@ -1,4 +1,8 @@
+import type { FrameTrail } from './scenes';
 import { framePoints } from './geometry';
+
+/** Periodo de las tres puntas en reposo, en milisegundos por vuelta. */
+export const lapMs = 10000;
 
 // Intensidad del resplandor de las líneas y las puntas (0 a 1).
 const glowIntensity = 1;
@@ -6,6 +10,22 @@ const glowIntensity = 1;
 // Divisiones fijas por vuelta. La punta puede moverse entre ellas sin
 // cambiar la geometría ni las uniones de la parte ya dibujada.
 const divisions = 128;
+
+/** Longitud de la estela en el marco, como fracción de una vuelta. */
+export const frameSpan = 0.96;
+
+/** Intensidad compartida por el marco y su conexión al selector.
+ * @param turns Distancia detrás de la punta en vueltas (0 a frameSpan).
+ */
+export function frameIntensity(turns: number) {
+  const t = Math.max(0, Math.min(1, (turns / frameSpan - 0.45) / 0.55));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** Último tramo que contiene la unión, incluida la fracción inicial de la punta. */
+export function lastBand(head: number, span: number) {
+  return Math.ceil((head + span) * divisions) - Math.floor(head * divisions) - 1;
+}
 
 /** Muestrea cada Bézier en píxeles de pantalla y acumula distancias para mantener
  * una velocidad uniforme incluso cuando cambia la relación de aspecto del marco.
@@ -38,7 +58,12 @@ function sample(points: number[]) {
     locate(route, i / divisions);
     return { x: route.px, y: route.py, cursor: route.cursor };
   });
-  return { ...route, boundaries };
+  return {
+    ...route,
+    boundaries,
+    lastBand: Infinity,
+    joint: { x: 0, y: 0, cursor: 1 },
+  };
 }
 
 type Route = ReturnType<typeof sample>;
@@ -81,6 +106,9 @@ export function createTrails(
   let width = 0;
   let height = 0;
   let elapsed = 0;
+  let phaseOffset = 0;
+  let arriving: FrameTrail[] | undefined;
+  let inView = false;
   let last = 0;
   let request = 0;
   let dayAccent = '';
@@ -95,6 +123,7 @@ export function createTrails(
   };
 
   function paint(time: number) {
+    request = 0;
     if (!ctx) return;
     if (last) elapsed += Math.min(100, time - last) / 1000;
     last = time;
@@ -114,33 +143,51 @@ export function createTrails(
     // Una vuelta en 10 s. Las tres primeras puntas mantienen 1/3 de vuelta
     // de separación. Las demás recorren la cinta a ritmos distintos.
     routes.forEach((route, i) => {
-      const phase = i < 3 ? i / 3 - elapsed / 10 : i * 0.382 - elapsed / (9 + i * 0.37);
+      const phase =
+        arriving?.[i]?.phase ??
+        (i < 3
+          ? phaseOffset + i / 3 - (elapsed * 1000) / lapMs
+          : i * 0.382 - elapsed / (9 + i * 0.37));
       route.head = phase - Math.floor(phase);
+      const span = arriving?.[i]?.span;
+      route.lastBand = Infinity;
+      if (span !== undefined && span < frameSpan) {
+        // La unión casi siempre cae dentro de un tramo, no en su extremo.
+        // Guardar el punto real antes de volver a situar el cursor en la punta.
+        route.lastBand = span > 0 ? lastBand(route.head, span) : -1;
+        locate(route, route.head + span);
+        route.joint.x = route.px;
+        route.joint.y = route.py;
+        route.joint.cursor = route.cursor;
+      }
       locate(route, route.head);
     });
     const drawTrails = (night: boolean) => {
       const color = night ? '#9dbfff' : dayAccent;
       // Longitud visible como fracción de vuelta (0 a 1).
-      const span = 0.76 + 0.2 * progress;
+      const span = 0.76 + (frameSpan - 0.76) * progress;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'butt';
       const draw = (start: number, end: number, opacity: number) => {
         const bands = Math.ceil(divisions * span);
         for (let b = 0; b < bands; b++) {
           const u = Math.max(0, (b / bands - 0.45 * progress) / (1 - 0.45 * progress));
-          const fade = 1 - u * u * (3 - 2 * u);
+          const fade = progress === 1 ? frameIntensity(b / divisions) : 1 - u * u * (3 - 2 * u);
           ctx.beginPath();
           for (let i = start; i < end; i++) {
             const route = routes[i];
+            if (b > route.lastBand) continue;
             const index = (Math.floor(route.head * divisions) + b) % divisions;
             const from =
               b === 0
                 ? { x: route.px, y: route.py, cursor: route.cursor }
                 : route.boundaries[index];
-            const to = route.boundaries[(index + 1) % divisions];
+            const to =
+              b === route.lastBand ? route.joint : route.boundaries[(index + 1) % divisions];
             ctx.moveTo(from.x, from.y);
             // Incluir los vértices originales evita cortar las curvas más cerradas.
-            const limit = index === divisions - 1 ? route.x.length - 1 : to.cursor;
+            const limit =
+              index === divisions - 1 && to.cursor === 1 ? route.x.length - 1 : to.cursor;
             for (let j = from.cursor; j < limit; j++) ctx.lineTo(route.x[j], route.y[j]);
             ctx.lineTo(to.x, to.y);
           }
@@ -156,6 +203,7 @@ export function createTrails(
       draw(0, 3, 1);
       if (routes.length > 3) draw(3, routes.length, Math.min(1, (1 - progress) * 1.6));
       routes.forEach((route, i) => {
+        if (arriving && arriving[i].span <= 0) return;
         const opacity = i < 3 ? 1 : Math.min(1, (1 - progress) * 1.6);
         ctx.globalAlpha = opacity * glowIntensity * (night ? 1 : 0.4);
         const radius = 2.9 * weight;
@@ -206,15 +254,30 @@ export function createTrails(
         ctx.restore();
       }
     }
-    request = requestAnimationFrame(paint);
+    if (inView && !arriving) request = requestAnimationFrame(paint);
   }
   const visible = (show: boolean) => {
-    if (show && !request) request = requestAnimationFrame(paint);
+    inView = show;
+    if (show && !arriving && !request) request = requestAnimationFrame(paint);
     if (!show) {
       cancelAnimationFrame(request);
       request = last = 0;
     }
   };
+
+  // Anime.js y el SVG comparten el fotograma de entrada. Al soltar el control,
+  // conservar la fase exacta y continuar con el reloj normal del mismo lienzo.
+  const follow = (lines?: FrameTrail[]) => {
+    if (lines) {
+      if (request) cancelAnimationFrame(request);
+      arriving = lines;
+      paint(performance.now());
+    } else if (arriving) {
+      phaseOffset = arriving[0].phase + (elapsed * 1000) / lapMs;
+      arriving = undefined;
+      visible(inView);
+    }
+  };
   visible(true);
-  return { update, visible };
+  return { update, visible, follow };
 }

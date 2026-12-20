@@ -1,47 +1,122 @@
-import { cardPosition, clockwiseTarget } from './exchange';
+import {
+  glide,
+  foldBox,
+  foldMs,
+  lineProgress,
+  openingProgress,
+  overlapMs,
+  routeMs,
+  stepMs,
+  strokeWindow,
+} from './exchange';
+import { borderRoute } from './route';
+import { lapMs } from '../motion/trails';
 
-describe('Carrusel de proyectos', () => {
-  const cards = [0, 1, 2, 3];
-  const positions = (progress: number) => cards.map((i) => cardPosition(i, progress, 0.08));
+describe('Recorrido exterior del marco', () => {
+  const panel = new DOMRect(0, 0, 800, 500);
+  const column = Array.from({ length: 4 }, (_, i) => new DOMRect(850, i * 130, 150, 110));
+  const row = Array.from({ length: 4 }, (_, i) => new DOMRect(i * 90, -140, 80, 100));
 
-  it('lleva la última miniatura al escenario y completa la vuelta', () => {
-    const orders = [
-      [0, 3, 2, 1],
-      [1, 0, 3, 2],
-      [2, 1, 0, 3],
-      [3, 2, 1, 0],
-      [0, 3, 2, 1],
-    ];
-    orders.forEach(([active, ...rail], step) => {
-      const poses = positions(step / 4);
-      expect(poses[active].compact).toBe(0);
-      rail.forEach((card, row) => {
-        expect(poses[card]).toMatchObject({ compact: 1, row, x: 1 });
-      });
-    });
-  });
-
-  it('avanza en sentido horario desde cualquier tarjeta hasta cada miniatura', () => {
-    for (const start of [0, 0.125, 0.25, 0.5, 0.75, 0.9, 1]) {
-      for (const index of cards) {
-        if (positions(start)[index].compact === 0) continue;
-        const target = clockwiseTarget(index, start);
-        expect(target).toBeGreaterThan(start);
-        expect(target - start).toBeLessThan(1);
-        expect(positions(target % 1)[index].compact).toBe(0);
-      }
+  it('escalona las salidas y llegadas dentro del tiempo de cruce', () => {
+    for (const travel of [routeMs, routeMs + 2 * stepMs]) {
+      const at = (ms: number) => [0, 1, 2].map((line) => lineProgress(ms, travel, line));
+      expect(at(0)).toEqual([0, 0, 0]);
+      const [first, second, third] = at(travel / 2);
+      // Comprobar los desfases en ms aunque cambie la duración del recorrido.
+      expect(first).toBeGreaterThan(second);
+      expect(second).toBeGreaterThan(third);
+      expect(at(95)[1]).toBe(0);
+      expect(at(96)[1]).toBeGreaterThan(0);
+      expect(at(210)[2]).toBe(0);
+      expect(at(211)[2]).toBeGreaterThan(0);
+      expect(at(travel - 1)[0]).toBe(1);
+      expect(at(travel - 1)[2]).toBeLessThan(1);
+      expect(at(travel)).toEqual([1, 1, 1]);
     }
   });
 
-  for (const step of cards) {
-    it(`mueve las cuatro tarjetas a la vez en el tramo ${step + 1}`, () => {
-      const poses = positions((step + 0.5) / 4);
-      const at = (slot: number) => poses[(step + 4 - slot) % 4];
-      expect(at(0).compact).toBeCloseTo(0.5);
-      expect(at(3).compact).toBeCloseTo(0.5);
-      expect(at(0).turn).toBeCloseTo(-at(3).turn);
-      expect(at(1).row).toBeCloseTo(0.5);
-      expect(at(2).row).toBeCloseTo(1.5);
+  it('abre con la primera línea mientras las demás siguen por el selector', () => {
+    for (const travel of [routeMs, routeMs + 2 * stepMs]) {
+      const at = (ms: number) => [0, 1, 2].map((line) => openingProgress(ms, travel, line));
+      const last = travel - overlapMs;
+      expect(at(last - 210)).toEqual([0, 0, 0]);
+      expect(at(last - 209)[0]).toBeGreaterThan(0);
+      expect(at(last - 209).slice(1)).toEqual([0, 0]);
+      expect(at(last - 1)[1]).toBeGreaterThan(0);
+      expect(at(last - 1)[2]).toBe(0);
+      expect(at(last + 1)[2]).toBeGreaterThan(0);
+      expect(at(travel + foldMs)).toEqual([1, 1, 1]);
+    }
+  });
+
+  it('conserva la velocidad de entrada y llega al ritmo del lienzo sin saltos', () => {
+    const duration = 800;
+    const distance = 3700;
+    const initial = 1.6;
+    const perimeter = 2700;
+    const at = (ms: number) => glide(ms / duration, duration, distance, initial, perimeter);
+    expect(at(0)).toBe(0);
+    expect(at(duration)).toBeCloseTo(distance);
+    expect((at(0.01) - at(0)) / 0.01).toBeCloseTo(initial, 2);
+    expect(at(duration) - at(duration - 1)).toBeCloseTo(perimeter / lapMs, 3);
+    for (let ms = 1; ms <= duration; ms += 8) expect(at(ms)).toBeGreaterThan(at(ms - 1));
+  });
+
+  for (const cards of [column, row]) {
+    it(`pliega y despliega en ${cards === row ? 'fila' : 'columna'} sin dimensiones negativas`, () => {
+      for (const card of cards) {
+        expect(foldBox(0, panel, card)).toEqual(panel);
+        for (let i = 1; i <= 100; i++) {
+          const box = foldBox(i / 100, panel, card);
+          expect(box.width).toBeGreaterThan(0);
+          expect(box.height).toBeGreaterThan(0);
+        }
+        const end = foldBox(1, panel, card);
+        expect(end.x + end.width / 2).toBeCloseTo(card.x + card.width / 2);
+        expect(end.y + end.height / 2).toBeCloseTo(card.y + card.height / 2);
+      }
+    });
+
+    it('sale hacia el panel sin invertir la marcha ni cruzar las tres líneas', () => {
+      const mobile = cards === row;
+      for (let from = 0; from < cards.length; from++) {
+        for (let to = 0; to < cards.length; to++) {
+          if (from === to) continue;
+          let previous = -Infinity;
+          for (const lane of [-1, 0, 1]) {
+            const { d, exit } = borderRoute(cards, from, to, lane);
+            // Comparar el extremo de la última curva con el tramo recto de salida.
+            const before = d.split(' ').at(-2)!.split(',').map(Number);
+            if (mobile) expect(exit[1]).toBeGreaterThan(before[1]);
+            else expect(exit[0]).toBeLessThan(before[0]);
+            const position = exit[mobile ? 0 : 1];
+            expect(position).toBeGreaterThan(previous);
+            previous = position;
+          }
+        }
+      }
+    });
+
+    it('recorre un lateral por cada tarjeta intermedia en ambos sentidos', () => {
+      for (const [from, to] of [
+        [0, 3],
+        [3, 0],
+        [0, 2],
+        [1, 2],
+        [1, 0],
+      ]) {
+        for (const lane of [-1, 0, 1]) {
+          const route = borderRoute(cards, from, to, lane);
+          const extra = Math.abs(to - from) - 1;
+          expect(route.d.match(/Q/g)).toHaveLength(8 + extra * 2);
+          expect(strokeWindow(0, route).size).toBe(route.sourceLength);
+          expect(strokeWindow(0.5, route).size).toBeLessThan(route.sourceLength * 0.7);
+          const end = strokeWindow(1, route);
+          expect(end.size - end.offset).toBeCloseTo(route.length);
+          expect(end.size).toBeCloseTo(route.length - route.destinationStart);
+          if (lane === 0) expect(end.size).toBeCloseTo(route.sourceLength);
+        }
+      }
     });
   }
 });

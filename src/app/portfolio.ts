@@ -3,7 +3,8 @@ export interface Project {
   name: string;
   visual?: 'paw' | 'room' | 'smart';
   contribution: { es: string; en: string };
-  technologies: string[];
+  shortName?: string;
+  technologies: { name: string; use?: { es: string; en: string } }[];
   github?: string;
   deployment?: string;
   exampleNetworks?: string[];
@@ -13,19 +14,20 @@ export interface Project {
 export const projects: Project[] = [
   {
     visual: 'paw',
+    shortName: 'Fundación',
     name: 'Fundación Dejando Huellas Felices',
-    contribution: { es: 'Aporte por documentar.', en: 'Contribution to be documented.' },
-    technologies: [],
-  },
-  {
-    visual: 'smart',
-    name: 'SmartRoom',
     contribution: { es: 'Aporte por documentar.', en: 'Contribution to be documented.' },
     technologies: [],
   },
   {
     visual: 'room',
     name: 'Room',
+    contribution: { es: 'Aporte por documentar.', en: 'Contribution to be documented.' },
+    technologies: [],
+  },
+  {
+    visual: 'smart',
+    name: 'SmartRoom',
     contribution: { es: 'Aporte por documentar.', en: 'Contribution to be documented.' },
     technologies: [],
   },
@@ -39,7 +41,12 @@ export const secondaryProjects: Project[] = [
       es: 'Desarrollé la navegación bilingüe y la animación vinculada al scroll.',
       en: 'I built the bilingual navigation and scroll-driven animation.',
     },
-    technologies: ['Angular', 'TypeScript', 'CSS', 'Anime.js'],
+    technologies: [
+      { name: 'Angular', use: { es: 'Componentes de la página.', en: 'Page components.' } },
+      { name: 'TypeScript', use: { es: 'Datos de las fichas.', en: 'Project data.' } },
+      { name: 'CSS', use: { es: 'Diseño adaptable.', en: 'Responsive layout.' } },
+      { name: 'Anime.js', use: { es: 'Animación del marco.', en: 'Frame animation.' } },
+    ],
     github: 'https://github.com/SandinoAND/portafolio-andres',
   },
   {
@@ -48,7 +55,7 @@ export const secondaryProjects: Project[] = [
       es: 'Mapa de ciclorutas de Bogotá con filtros por distancia y dificultad.',
       en: 'A Bogotá cycling map with distance and difficulty filters.',
     },
-    technologies: ['TypeScript', 'CSS'],
+    technologies: [{ name: 'TypeScript' }, { name: 'CSS' }],
     exampleNetworks: ['Instagram @ruta.verde', 'Behance / Ruta Verde'],
   },
 ];

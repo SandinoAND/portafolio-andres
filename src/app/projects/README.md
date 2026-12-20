@@ -1,40 +1,50 @@
 # Proyectos destacados
 
-Entra por `projects.html`. Cada pieza conserva su elemento mientras gira.
-Los botones transparentes cubren solo las miniaturas. En el escenario,
-`project-card/` muestra directamente los datos y enlaces de cada ficha.
-Más proyectos contiene dos capas, la vista previa y las fichas de
-`secondaryProjects` en `../portfolio.ts`. Añade entradas al arreglo para
-ampliar el listado. El resumen elimina nombres de tecnología idénticos.
+[projects.html](projects.html) monta los botones en orden de lectura, el único
+panel activo y la cuarta tarjeta con los secundarios y el resumen. [projects.css](projects.css)
+sitúa el selector a la derecha o arriba hasta 46rem. Los botones nativos admiten
+Tab, Enter y Espacio. La etiqueta resaltada y aria-pressed identifican la selección.
 
-En `projects.ts`, Anime.js vincula el scroll con un progreso de 0 a 1.
-`exchange.ts` divide la vuelta en cuatro pasos. Al bajar, la ficha grande
-se reduce por arriba, las dos miniaturas superiores bajan una fila y la
-inferior crece. El orden de entrada es Fundación, SmartRoom, Room y Más
-proyectos. Por eso SmartRoom empieza abajo del carril.
+## Pausa al entrar
 
-Al elegir una miniatura, `clockwiseTarget` calcula el siguiente destino en
-sentido horario. `select` anima el scroll real a 430 ms por paso. Si cruza el
-final de la pista, vuelve al inicio donde la misma Fundación ocupa el escenario.
-La rueda interrumpe el clic y permite retroceder en cualquier momento.
+[app.css](../app.css) define `--project-pause` en 18svh, con límites de 100 y
+180 px de desplazamiento. El bloque y la capa del marco usan sticky bajo la barra
+durante esa distancia. La rueda, el teclado y los gestos siguen siendo nativos.
+Prueba 0px para quitar la pausa. Con movimiento reducido queda en 0px y la
+selección es inmediata.
 
-## Ajustes
+## Recorrido de selección
 
-- En `projects.css`, cambia `--travel` de 85vh a 120vh para alargar cada paso.
-- En `projects.ts`, prueba `tilt = 0` para eliminar el giro. El valor 2 de
-  `marginPercent` reserva el 2 % de la altura total de la pista a cada extremo.
-  `pause` reserva el 8 % al inicio y final de cada tramo.
-- En `projects.css`, el valor de `--compact` baja de 1 a 0 cuando una pieza
-  crece. La opacidad de `.preview` pasa de 1 a 0 entre 0.85 y 0.30.
-  Para ocultar antes la vista previa prueba `clamp(0, (var(--compact) - 0.4) / 0.45, 1)`.
-  La capa `.secondary` aparece entre 0.38 y 0.10. Al cambiar el inicio de
-  esta segunda capa, ajusta también el umbral de `thumbnail` en `projects.ts`
-  para mantener los enlaces ocultos fuera del orden de tabulación.
+[projects.ts](projects.ts) empieza con Fundación. Una vez que la portada entrega
+el marco, Anime.js controla el pliegue de la ficha y el avance de tres trazos SVG.
+Cada punta sigue su trazo SVG hasta el borde del panel. Allí el mismo lienzo
+que dibuja la portada prolonga la trayectoria y conserva el brillo y la punta.
+[route.ts](route.ts) calcula los contornos a partir del tamaño de las miniaturas
+y de sus huecos. Cada tarjeta intermedia añade un lateral en zigzag. En móvil se
+intercambian los ejes. La separación `spacing` es de 5 px en escritorio y 3.5 px en móvil.
+
+En [exchange.ts](exchange.ts), `foldMs` controla el pliegue (205 ms).
+El recorrido base dura `routeMs` (800 ms) más `stepMs` (100 ms) por tarjeta
+intermedia. Cada punta enlaza con el panel al llegar a la miniatura. La ficha
+empieza a abrirse con la primera y las siguientes llegan 95 y 210 ms después.
+`overlapMs` adelanta la apertura 140 ms sin prolongar la selección. El lienzo
+de [trails.ts](../motion/trails.ts) forma el marco y conserva las posiciones
+al terminar el intercambio. La curva `glide` iguala la velocidad de llegada
+con el ritmo de reposo (una vuelta cada 10 s). `settleMs` reserva 1000 ms
+para el frenado sin retrasar la aparición del contenido. El último tramo
+se recorta en el punto de unión exacto con el SVG. La conexión se apaga
+al mismo ritmo que la cola del marco mediante `frameIntensity`.
+Desplazar la página o cambiar su tamaño completa la selección.
+
+En [portfolio.ts](../portfolio.ts), cada tecnología recibe name y un uso
+opcional en use.es y use.en. El resumen reúne destacados y secundarios por
+nombre sin espacios exteriores. La [ficha](../project-card/project-card.html)
+reutiliza las vistas provisionales en las miniaturas y omite los enlaces sin URL.
 
 ## Verificación
 
-Ejecuta `npm start` y abre #proyectos. Prueba también a 1366 × 580.
-Selecciona cada miniatura con clic y con Tab y Enter. Continúa con la rueda.
-Detente a medio fundido y sube para invertirlo. Comprueba el enlace de GitHub.
-Con movimiento reducido o menos de 42rem de ancho se muestran las cinco
-fichas sin carrusel. Ejecuta `npm test -- --watch=false` y `npm run build`.
+Ejecuta npm start y entra desde la portada. Baja despacio hasta ver el panel estable bajo la barra y continúa hacia Sobre mí.
+Prueba Fundación ↔ Más proyectos y después Room ↔ SmartRoom con clic, toque y teclado. Comprueba que solo el panel termina
+enmarcado, que Más proyectos se abre y que puedes bajar hasta Sobre mí.
+Repite en móvil y con movimiento reducido. Ejecuta npm test -- --watch=false
+y npm run build.
