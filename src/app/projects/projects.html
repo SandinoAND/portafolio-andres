@@ -8,6 +8,7 @@
             #option
             type="button"
             class="thumbnail"
+            [class.demo-thumbnail]="project.demo"
             aria-controls="project-panel"
             [attr.aria-pressed]="active() === $index"
             (click)="select($index)"
@@ -32,9 +33,17 @@
       </div>
       <div #stage id="project-panel" aria-live="polite" aria-atomic="true">
         <div #content class="content">
-          @if (projects[active()]; as project) {
-            <article><app-project-card class="featured" [project]="project" /></article>
-          } @else {
+          <!-- Al cambiar la clave, Angular destruye la demo saliente y pausa su video. -->
+          @for (project of selected(); track project.name) {
+            <article [class.demo-panel]="project.demo">
+              <app-project-card
+                class="featured"
+                [project]="project"
+                [warmDemo]="entryNear()"
+                [playDemo]="entryReady() && !exchanging()"
+              />
+            </article>
+          } @empty {
             <div class="collection">
               <h3>{{ text().moreProjects }}</h3>
               <div class="secondary">

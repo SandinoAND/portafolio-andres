@@ -68,6 +68,32 @@ app-project-card {
   color: var(--panel);
   background: var(--link);
 }
+.demo-thumbnail {
+  position: relative;
+  grid-template-rows: minmax(0, 1fr);
+  isolation: isolate;
+}
+.demo-thumbnail app-project-card {
+  position: absolute;
+  inset: 0;
+}
+.demo-thumbnail .label {
+  position: absolute;
+  inset: auto 0 0;
+  min-height: auto;
+  padding: clamp(0.75rem, 12cqw, 1.25rem) 12cqw 0.45rem;
+  text-align: center;
+  color: #f7faff;
+  background: linear-gradient(transparent, #0b151a 90%);
+}
+.demo-thumbnail[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+}
 .more svg {
   width: 100%;
   height: 100%;
@@ -118,11 +144,15 @@ app-project-card {
   .layout {
     grid-template-rows: max(26rem, calc(100svh - var(--bar-height) - 2 * var(--space)));
   }
+  .layout:has(.demo-panel) {
+    /* Mantener juntos el marco y el selector bajo la barra en ventanas bajas. */
+    grid-template-rows: max(20rem, calc(100svh - var(--bar-height) - 2 * var(--space)));
+  }
 }
 .secondary {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 .stack,
 ul {
@@ -152,23 +182,19 @@ li {
   color: var(--secondary);
 }
 @media (max-width: 46rem) {
-  /* El espacio posterior limita la pausa sin capturar rueda ni gestos. */
-section::after {
-  content: '';
-  display: block;
-  height: var(--project-pause);
-}
-.portfolio-section {
+  .portfolio-section {
     padding: 1.5rem;
   }
   .layout {
     --thumb-height: clamp(6rem, 26vw, 9rem);
+    --mobile-panel-height: calc(100svh - var(--bar-height) - var(--thumb-height) - 5.25rem);
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'selector' 'panel';
     gap: 2.25rem;
   }
-  .content > article {
-    height: max(27rem, calc(100svh - var(--bar-height) - var(--thumb-height) - 5.25rem));
+  .demo-thumbnail .label {
+    padding-inline: 0.1rem;
+    font-size: min(0.85rem, 15cqw);
   }
   .selector {
     translate: var(--row-x, 0px) var(--row-offset, 0px);

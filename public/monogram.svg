@@ -1,9 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -7.5 51 51" stroke="#17251f">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -7.5 51 51" stroke="#edf5ef">
   <style>
-    rect { fill: #e9edea; }
+    rect { fill: #26382e; }
     @media (prefers-color-scheme: dark) {
-      svg { stroke: #f5f3ef; }
-      rect { fill: #080808; }
+      rect { fill: #101a15; }
     }
   </style>
   <!-- La cabecera reutiliza solo el trazo #as. El fondo es exclusivo del favicon. -->

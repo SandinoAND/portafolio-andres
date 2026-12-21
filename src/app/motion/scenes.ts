@@ -18,6 +18,7 @@ export interface MotionTarget {
     section: HTMLElement;
     stage: HTMLElement;
     content: HTMLElement;
+    setEntryProgress: (progress: number) => void;
     bindFrame: (draw?: DrawFrame) => void;
   };
 }

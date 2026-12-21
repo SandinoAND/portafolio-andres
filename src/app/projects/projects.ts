@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -49,6 +50,10 @@ export class Projects implements MotionTarget {
   ];
   protected readonly text = inject(Preferences).text;
   protected readonly active = signal(0);
+  protected readonly selected = computed(() => projects.slice(this.active(), this.active() + 1));
+  protected readonly entryNear = signal(false);
+  protected readonly entryReady = signal(true);
+  protected readonly exchanging = signal(false);
   private readonly section = viewChild.required<ProjectElement>('section');
   private readonly stage = viewChild.required<ProjectElement>('stage');
   private readonly content = viewChild.required<ProjectElement>('content');
@@ -70,6 +75,11 @@ export class Projects implements MotionTarget {
       section: this.section().nativeElement,
       stage: this.stage().nativeElement,
       content: this.content().nativeElement,
+      setEntryProgress: (progress: number) => {
+        // Fracción de la transición (0 a 1) a partir de la cual preparar la demo.
+        this.entryNear.set(progress >= 0.72);
+        this.entryReady.set(progress >= 0.95);
+      },
       bindFrame: (draw?: DrawFrame) => {
         this.finish?.();
         this.draw = draw;
@@ -92,6 +102,7 @@ export class Projects implements MotionTarget {
     const card = this.content().nativeElement;
     // Al pasar sobre el selector, la ficha en movimiento deja libres los botones.
     card.inert = true;
+    this.exchanging.set(true);
     const origin = this.active();
     const cards = this.options().map((option) => {
       const rect = option.nativeElement.getBoundingClientRect();
@@ -130,6 +141,7 @@ export class Projects implements MotionTarget {
       window.removeEventListener('scroll', finish);
       this.active.set(index);
       card.inert = false;
+      this.exchanging.set(false);
       card.style.removeProperty('opacity');
       card.style.removeProperty('transform');
       this.draw?.();
@@ -156,7 +168,10 @@ export class Projects implements MotionTarget {
             entries = paths.map(({ line }) => panelEntry(panel, mobile, line));
             measuredHeight = panel.height;
           }
-          if (lead === 1) card.inert = false;
+          if (lead === 1) {
+            card.inert = false;
+            this.exchanging.set(false);
+          }
         }
         for (const { path, route, tip, line, arrival, end, entrySpeed } of paths) {
           const time = crossing - arrival;

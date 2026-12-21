@@ -1,0 +1,14 @@
+<img [src]="media().poster" [width]="media().width" [height]="media().height" alt="" />
+<video
+  #video
+  [width]="media().width"
+  [height]="media().height"
+  [poster]="media().poster"
+  [class.played]="hasFrame()"
+  muted
+  loop
+  playsinline
+  preload="metadata"
+  (playing)="hasFrame.set(true)"
+  (error)="hasFrame.set(false)"
+></video>

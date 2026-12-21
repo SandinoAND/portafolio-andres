@@ -29,7 +29,13 @@ export class MotionService {
   /** Conecta una transición y devuelve la función que libera observadores y animaciones. */
   connect(
     { track, origin, actions }: ReturnType<MotionOrigin['motionOrigin']>,
-    { section, stage, content, bindFrame }: ReturnType<MotionTarget['motionTarget']>,
+    {
+      section,
+      stage,
+      content,
+      setEntryProgress,
+      bindFrame,
+    }: ReturnType<MotionTarget['motionTarget']>,
     { layer, frame }: MotionLayer,
   ) {
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
@@ -84,11 +90,13 @@ export class MotionService {
       stop?.();
       stop = undefined;
       if (!motion.matches) {
+        setEntryProgress(1);
         measure();
         return;
       }
       section.classList.add('entering');
       track.classList.add('moving');
+      setEntryProgress(0);
       const state = { progress: 0 };
       const trails = createTrails(
         frame.querySelector('canvas')!,
@@ -146,6 +154,7 @@ export class MotionService {
         content.style.transform = p >= 1 ? '' : `translate(${left}px, ${top}px) scale(${scale})`;
         // Habilitar los controles cuando el marco ya está cerca del panel.
         section.inert = p < 0.95;
+        setEntryProgress(p);
       };
 
       measure();

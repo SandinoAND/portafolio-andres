@@ -1,0 +1,199 @@
+:host {
+  display: block;
+}
+
+h4 {
+  margin: 0;
+  color: var(--link);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+header button {
+  grid-column: 3;
+  justify-self: end;
+  border: none;
+  padding: 0.15rem 0.25rem;
+  background: transparent;
+  font-weight: 600;
+  font-size: 0.84rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
+}
+
+.all-tools {
+  anchor-name: --project-technology-trigger;
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.all-tools:hover,
+.all-tools[aria-expanded='true'] {
+  border-color: var(--link);
+}
+
+.chevron {
+  line-height: 1;
+  transition: transform 240ms ease;
+}
+
+.all-tools[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.35rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.45rem;
+  min-height: 1.45rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.badge img {
+  object-fit: contain;
+  flex: none;
+}
+
+[popover] {
+  --text: light-dark(#17251f, #f7faff);
+  --link: light-dark(#2e5a49, #d6e9ff);
+  --border: light-dark(#c2d1c8, #38383c);
+  --technology-panel: light-dark(#f9fbf9, #0a0a0b);
+  /* Duración en milisegundos. display y overlay conservan la capa hasta que termina el cierre. */
+  --panel-motion: 240ms;
+  --panel-offset: 0.65rem;
+  width: min(27rem, calc(100vw - 1.5rem));
+  max-height: min(22rem, 72svh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--technology-panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 0;
+  box-shadow: 0 0.65rem 2rem light-dark(#17251f33, #0008);
+  opacity: 0;
+  transform: translateY(var(--panel-offset)) scale(0.96);
+  transform-origin: bottom right;
+  pointer-events: none;
+  transition:
+    opacity var(--panel-motion) ease,
+    transform var(--panel-motion) cubic-bezier(0.2, 0.75, 0.3, 1),
+    display var(--panel-motion) allow-discrete,
+    overlay var(--panel-motion) allow-discrete;
+}
+
+[popover]:popover-open {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+[popover].scroll-closing {
+  position-area: none;
+  position-visibility: always;
+  inset: var(--closing-top) auto auto var(--closing-left);
+  width: var(--closing-width);
+  min-height: 0;
+  max-height: var(--closing-height);
+  margin: 0;
+}
+
+@starting-style {
+  [popover]:popover-open {
+    opacity: 0;
+    transform: translateY(var(--panel-offset)) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [popover],
+  .chevron {
+    transition: none;
+  }
+}
+
+@media (max-width: 46rem) {
+  :host > h4 {
+    text-align: center;
+  }
+  :host > .badges {
+    justify-content: center;
+  }
+  [popover] {
+    max-width: calc(100vw - 4rem);
+    max-width: calc(anchor-size(--project-demo-card width, calc(100vw - 3rem)) - 1rem);
+  }
+}
+
+@supports (position-area: top span-left) {
+  [popover] {
+    position-anchor: --project-technology-trigger;
+    position-area: top span-all;
+    position-try-fallbacks: flip-block;
+    position-visibility: anchors-visible;
+    inset: auto;
+    margin: 0.35rem 0;
+    justify-self: center;
+    min-height: min(8rem, 35svh);
+    max-height: min(22rem, 70svh, 100%);
+  }
+
+  @media (min-width: 56rem) {
+    [popover] {
+      position-area: top span-left;
+      justify-self: end;
+    }
+  }
+}
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(3.25rem, 1fr) auto minmax(3.25rem, 1fr);
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.7rem 0.75rem;
+  background: var(--technology-panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+}
+
+header h4 {
+  grid-column: 2;
+  text-align: center;
+}
+
+.details-list {
+  justify-content: center;
+  gap: 0.3rem 0.35rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+}
+
+.details-list .badge {
+  overflow-wrap: anywhere;
+}
+
+.details-list img {
+  background: light-dark(#18252c, transparent);
+  padding: 1px;
+  border-radius: 3px;
+}
