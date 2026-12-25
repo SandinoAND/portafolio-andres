@@ -103,6 +103,9 @@ export function createTrails(
   if (!ctx) return;
   let routes: Route[] = [];
   let progress = 0;
+  let roundness = 0;
+  let reveal = 0;
+  let extraOpacity = 0;
   let width = 0;
   let height = 0;
   let elapsed = 0;
@@ -112,13 +115,20 @@ export function createTrails(
   let last = 0;
   let request = 0;
   let dayAccent = '';
-  const update = (w: number, h: number, t: number) => {
-    if (w === width && h === height && progress === t) return;
+  const update = (w: number, h: number, t: number, circle = 0, photo = 0) => {
+    if (w === width && h === height && progress === t && roundness === circle && reveal === photo)
+      return;
+    reveal = photo;
+    // Las ramas se separan al dejar la tarjeta y se funden con los tres
+    // anillos durante el último tercio del desvelado. Sin reiniciar el reloj.
+    extraOpacity =
+      circle > 0 ? 0.75 * Math.min(1, circle * 5, (1 - photo) * 3) : Math.min(1, (1 - t) * 1.6);
+    roundness = circle;
     width = w;
     height = h;
     progress = t;
-    routes = Array.from({ length: neural || t === 1 ? 3 : 10 }, (_, i) =>
-      sample(framePoints(i, t, neural, width, height)),
+    routes = Array.from({ length: extraOpacity > 0 && (!neural || circle > 0) ? 10 : 3 }, (_, i) =>
+      sample(framePoints(i, t, neural, width, height, roundness, reveal)),
     );
   };
 
@@ -136,7 +146,9 @@ export function createTrails(
     ctx.setTransform(ratio, 0, 0, ratio, 12 * ratio, 12 * ratio);
     ctx.clearRect(-12, -12, width + 24, height + 24);
     const night = dark();
-    const weight = Math.min(1, width / 350 + 0.18);
+    // Pulso de 4 s, hasta un 12 % de grosor adicional al cerrar el círculo.
+    const pulse = 0.06 * (1 - Math.cos((elapsed * Math.PI) / 2)) * reveal ** 8;
+    const weight = Math.min(1, width / 350 + 0.18) * (1 + pulse);
     // La figura hereda --accent. Leerlo una sola vez al entrar en modo día.
     if (!night && !dayAccent) dayAccent = getComputedStyle(canvas).color;
 
@@ -201,10 +213,10 @@ export function createTrails(
         }
       };
       draw(0, 3, 1);
-      if (routes.length > 3) draw(3, routes.length, Math.min(1, (1 - progress) * 1.6));
+      if (routes.length > 3) draw(3, routes.length, extraOpacity);
       routes.forEach((route, i) => {
-        if (arriving && arriving[i].span <= 0) return;
-        const opacity = i < 3 ? 1 : Math.min(1, (1 - progress) * 1.6);
+        if (arriving && arriving[i]?.span <= 0) return;
+        const opacity = i < 3 ? 1 : extraOpacity;
         ctx.globalAlpha = opacity * glowIntensity * (night ? 1 : 0.4);
         const radius = 2.9 * weight;
         const halo = ctx.createRadialGradient(

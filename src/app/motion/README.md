@@ -28,13 +28,37 @@ y las miniaturas suben con la página sin fundido. En móvil la fila se muestra
 al completarse el contorno para dejar libre la figura de portada. Con movimiento reducido la portada muestra la cinta estática,
 el lienzo se detiene y el SVG enmarca la ficha activa.
 
-## Extender el recorrido
+## De Proyectos a Sobre mí
 
-Actualmente hay un solo tramo. Para incorporar Sobre mí, definir sus referencias
-de destino y la geometría final. Añadir al coordinador la selección del tramo
-activo según el scroll y ampliar el recorrido de la capa. Usar la geometría
-final de Proyectos como inicio del tramo siguiente. Mantener el mismo lienzo y
-reloj de estelas para conservar la posición de las puntas al cruzar el límite.
+El parámetro `destination` conecta [Sobre mí](../about/about.ts) con el mismo
+lienzo. Un segundo `onScroll` sigue el borde superior de la sección desde que
+aparece abajo. En `portraitProgress` de scenes.ts, `travel` controla la fracción
+del espacio bajo la barra necesaria para cerrar el círculo (0.98 en escritorio,
+0.76 en móvil). En geometry.ts, los radios de las esquinas crecen en ambos ejes
+para formar un único óvalo sin cruces.
+La primera mitad (`arrival` en scenes.ts) separa las tres estelas en diez.
+La ficha sigue el centro del marco y se desvanece. Las líneas se recogen en
+el centro del retrato. En la segunda mitad, `photo` controla tanto el radio
+del recorte CSS como la expansión de los anillos en geometry.ts. Las siete
+ramas adicionales se reúnen en los tres carriles y pierden intensidad en
+trails.ts. En geometry.ts, `ringOrder` ordena las ramas del exterior al interior.
+El brillo de la foto sigue el recorte con la curva `1 - (1 - photo) ** 3` en
+motion.service.ts. Con movimiento reducido, el retrato es visible a pleno brillo desde el inicio.
+En motion.service.ts, `reach` contrae el ancho y el alto a la vez. El margen
+vertical de 8 px mantiene las puntas entre la barra y el pie de la ventana.
+Si la ficha supera la altura útil, `lead` adelanta la contracción. Al subir,
+las mismas coordenadas devuelven el marco al panel sin reiniciar las puntas.
+
+[alignment.ts](alignment.ts) completa el desplazamiento al cruzar con la rueda
+el 64 % de la altura útil (`alignmentPoint`). Usa el mismo scroll-padding que
+el menú. Se vuelve a habilitar al subir hasta el comienzo del tramo. Para
+probarlo, detenerse a mitad del recorrido, retroceder y bajar con un giro rápido.
+La siguiente acción debe permitir avanzar a Contacto o volver a Proyectos.
+
+En [about.css](../about/about.css), `--photo` controla el diámetro de la imagen y
+`--gap` separa la foto del anillo interior. Con movimiento reducido se muestran
+los tres anillos CSS en reposo. Probar el enlace Sobre mí con Enter, bajar y
+subir a mitad del tramo y repetir en móvil tras cambiar de idioma y tema.
 
 ## Comprobación
 

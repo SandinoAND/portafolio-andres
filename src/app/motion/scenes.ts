@@ -23,6 +23,34 @@ export interface MotionTarget {
   };
 }
 
+/** La sección final aporta la referencia de scroll y el contorno del retrato. */
+export interface MotionDestination {
+  motionDestination(): { about: HTMLElement; portrait: HTMLElement };
+}
+
+// Interpolación lineal compartida por ambos tramos, sin reloj adicional.
+function fade(progress: number, start: number, end: number) {
+  return Math.max(0, Math.min(1, (progress - start) / (end - start)));
+}
+
+/** Suaviza la llegada antes de alcanzar la barra. El recorrido ocupa una
+ * fracción del espacio bajo la barra (0 a 1), menor en móvil por la foto superior.
+ */
+export function portraitProgress(progress: number, columns: boolean) {
+  const travel = columns ? 0.98 : 0.76;
+  const t = fade(progress, 0, travel);
+  // Fracción del tramo (0 a 1) reservada para viajar al centro del retrato.
+  // A partir de aquí el recorte y los radios crecen con el mismo progreso.
+  const arrival = 0.5;
+  const move = fade(t, 0, arrival);
+  const reveal = fade(t, arrival, 1);
+  return {
+    circle: move * move * (3 - 2 * move),
+    card: 1 - fade(move, 0.05, 0.83),
+    photo: reveal * reveal * (3 - 2 * reveal),
+  };
+}
+
 /** Elementos propios del lienzo, independientes de las secciones. */
 export interface MotionLayer {
   layer: HTMLElement;
@@ -52,12 +80,10 @@ export function sceneProgress(progress: number, reveal: number, columns: boolean
   const split = Math.min(0.999, Math.max(0.001, reveal));
   // Fracciones del scroll (0 a 1). La vista aparece al empezar a ensancharse
   // el marco. En escritorio las miniaturas entran directamente con el scroll nativo.
-  const fade = (start: number, end: number) =>
-    Math.max(0, Math.min(1, (progress - start) / (end - start)));
   return {
     horizontal: columns ? horizontalProgress(progress) : progress,
     shape: Math.min(1, progress / split),
-    entry: fade(0.52, 0.9),
+    entry: fade(progress, 0.52, 0.9),
   };
 }
 

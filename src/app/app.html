@@ -3,8 +3,8 @@
 <main>
   <app-cover #cover />
   <app-projects #projects />
-  <app-motion-canvas [from]="cover" [to]="projects" />
-  <app-about />
+  <app-motion-canvas [from]="cover" [to]="projects" [destination]="about" />
+  <app-about #about />
   <router-outlet />
 </main>
 <app-contact />

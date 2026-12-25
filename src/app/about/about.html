@@ -1,21 +1,55 @@
-<section class="portfolio-section" id="sobre-mi" tabindex="-1" aria-labelledby="about-title">
+<section
+  #section
+  class="portfolio-section"
+  id="sobre-mi"
+  tabindex="-1"
+  aria-labelledby="about-title"
+>
   <h2 id="about-title">{{ text().about }}</h2>
-  <dl>
-    <div>
-      <dt>{{ text().education }}</dt>
-      <dd>{{ text().studies }}</dd>
+  <div class="layout">
+    <figure #portrait>
+      <img src="andres-sandino.png" width="800" height="800" alt="Andrés Sandino" />
+    </figure>
+    <div class="profile translation">
+      <p class="bio">{{ text().bio }}</p>
+      <div class="credentials">
+        <section class="education">
+          <h3>{{ text().education }}</h3>
+          <div class="school">
+            <img src="unicauca.png" width="52" height="52" alt="" />
+            <div>
+              <strong>Universidad del Cauca</strong>
+              <p>{{ text().studies }}</p>
+            </div>
+          </div>
+          <p class="detail">{{ text().educationDetail }}</p>
+        </section>
+        <section class="certificates">
+          <h3>{{ text().certificates }}</h3>
+          <strong>CCNA · {{ text().networking }}</strong>
+          <p class="detail">{{ text().courseDetail }}</p>
+          <a href="ccna-srwe.pdf" target="_blank" rel="noopener">
+            {{ text().viewCertificate }} <span aria-hidden="true">↗</span>
+          </a>
+        </section>
+      </div>
+      <section class="experience">
+        <h3>{{ text().otherExperience }}</h3>
+        <a
+          href="https://www.kodland.org/es"
+          target="_blank"
+          rel="noopener"
+          [attr.aria-label]="text().kodlandSite"
+        >
+          <img src="kodland.ico" width="40" height="40" alt="" />
+          Kodland <span aria-hidden="true">↗</span>
+        </a>
+        <ul>
+          <li>{{ text().sales }}</li>
+          <li>{{ text().leadership }}</li>
+        </ul>
+        <p>{{ text().salesLesson }}</p>
+      </section>
     </div>
-    <div>
-      <dt>{{ text().profile }}</dt>
-      <dd>{{ text().bio }}</dd>
-    </div>
-    <div>
-      <dt>{{ text().interests }}</dt>
-      <dd>{{ text().topics }}</dd>
-    </div>
-    <div>
-      <dt>{{ text().team }}</dt>
-      <dd>{{ text().example }}</dd>
-    </div>
-  </dl>
+  </div>
 </section>

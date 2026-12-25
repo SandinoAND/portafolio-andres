@@ -1,34 +1,205 @@
-dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-}
 #sobre-mi {
-  background: var(--panel);
-  min-height: calc(78svh - var(--bar-height));
-  align-content: center;
+  min-height: calc(100svh - var(--bar-height));
   display: grid;
+  align-items: center;
+  padding-block: clamp(1rem, 3svh, 3rem);
 }
-dl,
-dd {
-  margin: 0;
+/* Al llegar con Enter, señalar la introducción sin dibujar otro marco. */
+#sobre-mi:focus {
+  outline: none;
 }
-dl > div {
+#sobre-mi:focus-visible .bio {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.layout {
+  /* El diámetro de la foto excluye el espacio interior y los tres anillos. */
+  --photo: min(clamp(250px, 21vw, 300px), 100svh - var(--bar-height) - 7rem);
+  --diameter: calc(var(--photo) + 2 * (15px + var(--gap)));
+  --gap: 10px;
+  width: min(100%, 73rem);
+  margin: auto;
+  display: grid;
+  grid-template-columns: var(--diameter) minmax(0, 47rem);
+  font-size: clamp(1rem, min(1.2vw, 2.15svh), 1.0625rem);
+  line-height: 1.45;
+  gap: clamp(2rem, 15vw - 7.5rem, 6rem);
+  align-items: center;
+  justify-content: center;
+}
+figure {
+  margin: 0 auto;
+  align-self: start;
+  top: max(
+    0px,
+    min(50% - var(--diameter) / 2, 100svh - var(--bar-height) - var(--diameter) - 4rem)
+  );
+  width: min(100%, var(--diameter));
+  aspect-ratio: 1;
+  /* El tercer trazo del lienzo está a 15 px del borde exterior. */
+  padding: calc(15px + var(--gap));
+  position: relative;
+}
+figure img {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  translate: 0 var(--photo-offset, 0px);
+  filter: brightness(var(--photo-brightness, 1));
+  clip-path: circle(var(--photo-radius, 50%) at center);
+  object-fit: cover;
+  border-radius: 50%;
+}
+/* Los tres anillos quedan visibles también si no hay contexto de dibujo. */
+figure:not(.animated)::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 4px var(--background),
+    inset 0 0 0 6px var(--accent),
+    inset 0 0 0 10px var(--background),
+    inset 0 0 0 12px var(--accent);
+}
+.profile {
+  container-type: inline-size;
+  position: relative;
+  z-index: 2;
+  background: var(--background);
+}
+.profile > :is(.credentials, .experience) {
+  --space: clamp(0.75rem, 2svh, 1.25rem);
   border-top: 1px solid var(--border);
-  padding: 1.5rem 0;
+  margin-top: var(--space);
+  padding-top: var(--space);
 }
-dt {
+h3,
+.school strong {
+  margin: 0;
+  font-size: 1.3em;
   font-weight: 600;
-  font-size: 1.25rem;
-  margin-bottom: 0.5rem;
+  line-height: 1.2;
 }
-dd {
+.bio {
+  color: light-dark(var(--text), white);
+  font-size: clamp(1.1rem, min(1.45vw, 2.6svh), 1.25rem);
+  line-height: 1.4;
+}
+
+p {
   color: var(--secondary);
-  line-height: 1.55;
+  text-wrap: pretty;
 }
-@media (max-width: 48rem) {
-  dl {
-    grid-template-columns: 1fr;
-    gap: 0;
+h3 {
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--secondary);
+  margin-bottom: 0.65rem;
+}
+.school,
+.experience a {
+  display: flex;
+  gap: 0.85rem;
+  align-items: start;
+}
+.profile img {
+  background: #102b48;
+  border-radius: 0.55rem;
+}
+.school img {
+  padding: 4px;
+}
+.school strong {
+  display: block;
+  margin-bottom: 0.15rem;
+}
+.credentials {
+  display: grid;
+  gap: var(--space);
+}
+.credentials .detail {
+  margin-top: 0.5rem;
+}
+.certificates strong {
+  font-size: 1.15em;
+}
+.certificates a {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-size: 0.94em;
+  text-wrap: balance;
+}
+@container (min-width: 34rem) {
+  .credentials {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .certificates {
+    border-inline-start: 1px solid var(--border);
+    padding-inline-start: var(--space);
+  }
+}
+.experience {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.93em;
+}
+.experience h3 {
+  width: 100%;
+  margin-bottom: 0.15rem;
+}
+.experience ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-weight: 600;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.experience li::before {
+  content: '';
+  display: inline-block;
+  width: 0.36em;
+  height: 0.36em;
+  background: var(--accent);
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: 0.55em;
+}
+.experience a {
+  width: fit-content;
+  font-size: 1.1em;
+  font-weight: 600;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+}
+.experience span {
+  font-size: 0.7em;
+  color: var(--accent);
+}
+.experience a:hover {
+  text-decoration: underline;
+}
+@media (46rem < width <= 70rem) and (max-height: 40rem) {
+  #sobre-mi {
+    padding-inline: 3vw;
+  }
+}
+@media (max-width: 46rem) {
+  .layout {
+    --photo: min(48vw, 200px, 100svh - var(--bar-height) - 7rem);
+    grid-template-columns: minmax(0, 36rem);
+    gap: 1.5rem;
+  }
+  figure {
+    top: 0;
   }
 }

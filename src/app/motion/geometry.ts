@@ -20,29 +20,44 @@ function strand(t: number) {
 }
 
 // Los primeros tres recorridos conservan sus posiciones en el marco final.
-const lines = [0, 0.5, 1, 0.11, 0.22, 0.33, 0.44, 0.61, 0.74, 0.87].map(strand);
+const strands = [0, 0.5, 1, 0.11, 0.22, 0.33, 0.44, 0.61, 0.74, 0.87];
+const lines = strands.map(strand);
 
 /** Puntos de una esquina circular por cuadrante. El borde del carrusel
  * empieza a 21 px, así que los tres recorridos quedan a 3, 9 y 15 px.
  */
-function rectangle(index: number, width: number, height: number) {
-  const a = 3 + 6 * index;
+function rectangle(a: number, width: number, height: number, roundness: number) {
+  // Cada esquina crece hasta ocupar un cuadrante de la elipse. Los lados
+  // rectos se acortan sin que ningún punto se pliegue hacia el centro.
   const r = Math.min(37, width / 2, height / 2);
-  const c = r - (r - a) * 0.552285;
+  const rx = r + (width / 2 - r) * roundness;
+  const ry = r + (height / 2 - r) * roundness;
+  const cx = rx - (rx - a) * 0.552285;
+  const cy = ry - (ry - a) * 0.552285;
   const right = width - a;
   const bottom = height - a;
   // prettier-ignore
   return [
-    r, a,
-    r, a, width-r, a, width-r, a,
-    width-c, a, right, c, right, r,
-    right, r, right, height-r, right, height-r,
-    right, height-c, width-c, bottom, width-r, bottom,
-    width-r, bottom, r, bottom, r, bottom,
-    c, bottom, a, height-c, a, height-r,
-    a, height-r, a, r, a, r,
-    a, c, c, a, r, a,
+    rx, a,
+    rx, a, width-rx, a, width-rx, a,
+    width-cx, a, right, cy, right, ry,
+    right, ry, right, height-ry, right, height-ry,
+    right, height-cy, width-cx, bottom, width-rx, bottom,
+    width-rx, bottom, rx, bottom, rx, bottom,
+    cx, bottom, a, height-cy, a, height-ry,
+    a, height-ry, a, ry, a, ry,
+    a, cy, cx, a, rx, a,
   ];
+}
+
+// Orden exterior a interior. Las puntas originales conservan su orden y
+// las siete ramas nacen en el carril más cercano y vuelven al mismo.
+const ringOrder = [0, 4, 9, 1, 2, 3, 5, 6, 7, 8];
+
+/** Contracción común de la tarjeta y los trazos al acercarse al centro (0 a 1). */
+export function portraitFold(roundness: number) {
+  const fold = Math.max(0, 2 * roundness - 1);
+  return fold * fold * (3 - 2 * fold);
 }
 
 /** Interpola los controles de una estela hasta el marco en píxeles CSS (progreso de 0 a 1). */
@@ -52,9 +67,31 @@ export function framePoints(
   neural: boolean,
   width: number,
   height: number,
+  roundness = 0,
+  reveal = 1,
 ) {
+  const order = ringOrder[index];
+  const lane = roundness > 0 ? Math.round((order * 2) / 9) : index % 3;
+  // Separar las ramas hasta 4 px durante el viaje y reunirlas al llegar.
+  const spread = Math.sin(Math.PI * roundness) ** 2;
+  const spacing = Math.min(4, Math.min(width, height) / 80);
+  const inset = 3 + 6 * lane * (1 - spread) + spacing * order * spread;
+  const to = rectangle(inset, width, height, roundness);
+  if (roundness > 0) {
+    // Al llegar, cada estela describe un anillo pequeño alrededor del centro.
+    // Los exteriores avanzan primero para mantener separados los diez
+    // radios hasta que se agrupen de nuevo en los tres bordes definitivos.
+    const lead = (9 - order) / 9;
+    const radius = Math.min(width, height) / 2 - 3 - 6 * lane;
+    const initial = 3 + 30 * lead;
+    const expansion = reveal + 0.55 * lead * reveal * (1 - reveal);
+    const shrink = portraitFold(roundness) * (1 - expansion) * (1 - initial / radius);
+    return to.map((v, i) => {
+      const center = (i % 2 ? height : width) / 2;
+      return v + (center - v) * shrink;
+    });
+  }
   const from = neural ? neuralLines[index] : lines[index];
-  const to = rectangle(index % 3, width, height);
   return from.map(
     (v, i) => ((v * (i % 2 ? height : width)) / 500) * (1 - progress) + to[i] * progress,
   );

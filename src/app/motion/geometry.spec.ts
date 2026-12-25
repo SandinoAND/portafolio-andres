@@ -32,6 +32,65 @@ describe('Estelas de portada', () => {
   });
 });
 
+describe('Marco del retrato', () => {
+  it('mantiene diez contornos convexos y reversibles a mitad del recorrido', () => {
+    const path = (index: number, t: number) => framePoints(index, 1, false, 420, 700, t);
+    const middle = Array.from({ length: 10 }, (_, i) => path(i, 0.5));
+    expect(new Set(middle.map((points) => points.join(','))).size).toBe(10);
+    for (const [i, points] of middle.entries()) {
+      expect(points.slice(-2)).toEqual(points.slice(0, 2));
+      // Los cuatro lados mantienen su coordenada exterior sin formar una cintura.
+      for (const start of [0, 12, 24, 36]) {
+        const axis = start % 24 === 0 ? start + 1 : start;
+        for (const delta of [2, 4, 6]) expect(points[axis + delta]).toBe(points[axis]);
+      }
+      expect(path(i, 0.8)).not.toEqual(points);
+      expect(path(i, 0.5)).toEqual(points);
+      expect(path(i, 0)).toEqual(framePoints(i, 1, false, 420, 700));
+    }
+  });
+
+  it('mantiene las líneas en su lado y en orden al estrechar el marco', () => {
+    for (const width of [237, 420]) {
+      const centers = Array.from({ length: 10 }, (_, index) => {
+        const path = framePoints(index, 1, false, width, 700, 0.5, 0);
+        // Coordenada x a mitad de la curva cúbica del lado derecho.
+        return (path[12] + 3 * path[14] + 3 * path[16] + path[18]) / 8;
+      });
+      expect(Math.min(...centers)).toBeGreaterThan(width / 2);
+      expect(centers[0]).toBeGreaterThan(centers[1]);
+      expect(centers[1]).toBeGreaterThan(centers[2]);
+      expect(new Set(centers).size).toBe(10);
+    }
+  });
+
+  it('expande los diez anillos sin invadir la foto y los reúne en tres radios', () => {
+    const radii = Array.from({ length: 10 }, (_, i) => {
+      let previous = 0;
+      for (let step = 0; step <= 20; step++) {
+        const reveal = step / 20;
+        const points = framePoints(i, 1, false, 340, 340, 1, reveal);
+        const radius = 170 - points[1];
+        expect(radius).toBeGreaterThan(previous);
+        expect(radius).toBeGreaterThan(145 * reveal);
+        previous = radius;
+      }
+      return previous;
+    });
+    expect(new Set(radii)).toEqual(new Set([167, 161, 155]));
+  });
+
+  it('cierra los tres contornos en círculos concéntricos sin desplazar las puntas', () => {
+    for (const [index, inset] of [3, 9, 15].entries()) {
+      const path = framePoints(index, 1, false, 400, 400, 1);
+      expect(path.slice(-2)).toEqual(path.slice(0, 2));
+      for (let i = 0; i < path.length; i += 6) {
+        expect(Math.hypot(path[i] - 200, path[i + 1] - 200)).toBeCloseTo(200 - inset);
+      }
+    }
+  });
+});
+
 describe('Unión de las estelas con el selector', () => {
   it('mantiene fijo el extremo de la curva aunque la punta cruce una división', () => {
     // La unión cae entre las divisiones 39 y 40. Se llega desde ambos lados del origen.

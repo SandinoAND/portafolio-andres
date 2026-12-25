@@ -13,6 +13,10 @@ section::after {
   max-width: 116rem;
   margin: auto;
 }
+/* Al salir, las estelas pasan por detrás de la ficha para mantenerla legible. */
+.leaving .portfolio-section {
+  z-index: 2;
+}
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(8.5rem, 26svh, 17%);

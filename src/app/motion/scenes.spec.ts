@@ -1,6 +1,28 @@
-import { clearancePower, rowOffset, sceneProgress } from './scenes';
+import { clearancePower, portraitProgress, rowOffset, sceneProgress } from './scenes';
 
 describe('Transición entre secciones', () => {
+  it('cierra el marco antes en móvil y conserva ambos extremos', () => {
+    for (const columns of [false, true]) {
+      expect(portraitProgress(0, columns)).toEqual({ circle: 0, card: 1, photo: 0 });
+      expect(portraitProgress(1, columns)).toEqual({ circle: 1, card: 0, photo: 1 });
+    }
+    expect(portraitProgress(0.76, false).circle).toBe(1);
+    expect(portraitProgress(0.76, true).photo).toBeLessThan(1);
+    expect(portraitProgress(0.245, true).circle).toBeCloseTo(0.5);
+  });
+
+  it('recoge la ficha antes de revelar la foto desde el centro', () => {
+    for (const columns of [false, true]) {
+      const travel = columns ? 0.98 : 0.76;
+      const at = (t: number) => portraitProgress(t * travel, columns);
+      expect(at(0.25).card).toBeGreaterThan(0);
+      expect(at(0.25).card).toBeLessThan(1);
+      expect(at(0.5)).toEqual({ circle: 1, card: 0, photo: 0 });
+      expect(at(0.75).photo).toBeCloseTo(0.5);
+      expect(at(1).photo).toBe(1);
+    }
+  });
+
   it('mantiene libre la columna de texto y centra la figura móvil', () => {
     expect(sceneProgress(0.5, 0.68, true).horizontal).toBeCloseTo(0.04);
     expect(sceneProgress(0.5, 0.68, false).horizontal).toBe(0.5);

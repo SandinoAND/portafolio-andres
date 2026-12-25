@@ -12,6 +12,12 @@ app-contact {
   display: block;
 }
 
+/* Al cambiar la preferencia de movimiento, la pausa de Proyectos cambia
+   de altura. Mantener el ancla del menú en Sobre mí y no en la ficha anterior. */
+main:has(app-about:focus-within) :is(app-projects, app-motion-canvas) {
+  overflow-anchor: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   main {
     --project-pause: 0px;
