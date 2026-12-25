@@ -42,3 +42,7 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Documentos de trabajo locales
+/Contexto_Portafolio.md
+/REVISION_TECNICA_449892a.md
