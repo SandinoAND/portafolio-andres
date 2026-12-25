@@ -12,47 +12,48 @@
       <ng-container *ngTemplateOutlet="badge; context: { $implicit: tool }" />
     </li>
   }
-  <li>
-    <button
-      #trigger
-      class="badge all-tools"
-      type="button"
-      popovertarget="project-technology-details"
-      aria-controls="project-technology-details"
-      [attr.aria-expanded]="expanded()"
-      (pointerenter)="enter($event, panel, trigger)"
-      (pointerleave)="leave($event, panel, trigger)"
-      (click)="activate($event, panel, trigger)"
-    >
-      {{ text().allTechnologies }}
-      <span class="chevron" aria-hidden="true">▾</span>
-    </button>
-  </li>
-</ul>
-
-<section
-  #panel
-  popover="auto"
-  id="project-technology-details"
-  aria-labelledby="technology-details-title"
-  (toggle)="updateExpanded($event)"
-  (transitionend)="rememberOpenPosition()"
-  (pointerenter)="cancelHoverTimer()"
-  (pointerleave)="leave($event, panel, trigger)"
->
-  <header>
-    <h4 id="technology-details-title">{{ text().technologyDetails }}</h4>
-    <button type="button" (click)="close(panel, trigger)">
-      {{ text().closeTechnologyDetails }}
-    </button>
-  </header>
-  @if (hasOpened()) {
-    <ul class="badges details-list">
-      @for (tool of tools(); track tool.name) {
-        <li class="badge">
-          <ng-container *ngTemplateOutlet="badge; context: { $implicit: tool }" />
-        </li>
-      }
-    </ul>
+  @if (!inline()) {
+    <li>
+      <button
+        #trigger
+        class="badge all-tools"
+        type="button"
+        popovertarget="project-technology-details"
+        aria-controls="project-technology-details"
+        [attr.aria-expanded]="expanded()"
+        (pointerenter)="enter($event, panel, trigger)"
+        (pointerleave)="leave($event, panel, trigger)"
+        (click)="activate($event, panel, trigger)"
+      >
+        {{ text().allTechnologies }}
+        <span class="chevron" aria-hidden="true">▾</span>
+      </button>
+      <section
+        #panel
+        popover="auto"
+        id="project-technology-details"
+        aria-labelledby="technology-details-title"
+        (toggle)="updateExpanded($event)"
+        (transitionend)="rememberOpenPosition()"
+        (pointerenter)="cancelHoverTimer()"
+        (pointerleave)="leave($event, panel, trigger)"
+      >
+        <header>
+          <h4 id="technology-details-title">{{ text().technologyDetails }}</h4>
+          <button type="button" (click)="close(panel, trigger)">
+            {{ text().closeTechnologyDetails }}
+          </button>
+        </header>
+        @if (hasOpened()) {
+          <ul class="badges details-list">
+            @for (tool of tools(); track tool.name) {
+              <li class="badge">
+                <ng-container *ngTemplateOutlet="badge; context: { $implicit: tool }" />
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </li>
   }
-</section>
+</ul>

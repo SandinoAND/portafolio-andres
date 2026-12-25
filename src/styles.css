@@ -162,3 +162,86 @@ button {
     mix-blend-mode: normal;
   }
 }
+
+/* Etiquetas compartidas por las fichas secundarias y el resumen personal. */
+.technology-tags,
+app-project-technology-list .badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.35rem;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.technology-tags li,
+app-project-technology-list .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.45rem;
+  min-height: 1.45rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.technology-tags {
+  color: var(--secondary);
+}
+
+@media (max-width: 46rem) and (max-height: 48rem) {
+  .summary .badge {
+    font-size: 0.72rem;
+    padding: 0.05rem 0.28rem;
+    min-height: 1.25rem;
+    gap: 0.2rem;
+  }
+}
+
+/* Contraste y degradado comunes a las demos y las capturas de la galería. */
+.project-overlay {
+  --text: #f7faff;
+  --secondary: #e6eef6;
+  --link: #d6e9ff;
+  --border: #d6e9ff52;
+}
+.project-overlay .caption {
+  --fade-height: calc(2.375rem + 4px);
+  --caption-padding: clamp(0.8rem, 2cqw, 1.5rem);
+  --title-size: clamp(1.4rem, 3.3cqw, 2.25rem);
+  position: relative;
+  z-index: 1;
+  padding: var(--caption-padding);
+}
+.project-overlay .caption::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--caption-padding) + var(--title-size) * 0.575 - var(--fade-height)) 0 0;
+  z-index: -1;
+  --shade: var(--gradient-strength, 0.72);
+  pointer-events: none;
+  /* El filtro obliga a muestrear el video detrás de la leyenda al componer la tarjeta. */
+  backdrop-filter: blur(1px);
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0),
+    rgb(0 0 0 / calc(var(--shade) * 3 / 72)) calc(var(--fade-height) * 0.125),
+    rgb(0 0 0 / calc(var(--shade) * 11 / 72)) calc(var(--fade-height) * 0.25),
+    rgb(0 0 0 / calc(var(--shade) * 23 / 72)) calc(var(--fade-height) * 0.375),
+    rgb(0 0 0 / calc(var(--shade) * 36 / 72)) calc(var(--fade-height) * 0.5),
+    rgb(0 0 0 / calc(var(--shade) * 49 / 72)) calc(var(--fade-height) * 0.625),
+    rgb(0 0 0 / calc(var(--shade) * 61 / 72)) calc(var(--fade-height) * 0.75),
+    rgb(0 0 0 / calc(var(--shade) * 69 / 72)) calc(var(--fade-height) * 0.875),
+    rgb(0 0 0 / calc(var(--shade) * 72 / 72)) var(--fade-height)
+  );
+}
+
+.project-overlay h3 {
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--text);
+  font-weight: 600;
+}

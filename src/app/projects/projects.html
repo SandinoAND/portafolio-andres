@@ -20,18 +20,20 @@
         <button
           #option
           type="button"
-          class="thumbnail more"
+          class="thumbnail demo-thumbnail more"
           aria-controls="project-panel"
           [attr.aria-pressed]="active() === projects.length"
           (click)="select(projects.length)"
         >
-          <svg aria-hidden="true" viewBox="0 0 48 48">
-            <path d="M5 5h15v15H5zM28 5h15v15H28zM5 28h15v15H5zM28 35.5h15m-7.5-7.5v15" />
-          </svg>
+          <span class="covers" aria-hidden="true">
+            @for (item of covers; track item.name) {
+              <img [src]="item.screenshot" alt="" />
+            }
+          </span>
           <span class="label">{{ text().moreProjects }}</span>
         </button>
       </div>
-      <div #stage id="project-panel" aria-live="polite" aria-atomic="true">
+      <div #stage id="project-panel" [attr.aria-live]="selected().length ? 'polite' : null">
         <div #content class="content">
           <!-- Al cambiar la clave, Angular destruye la demo saliente y pausa su video. -->
           @for (project of selected(); track project.name) {
@@ -44,22 +46,7 @@
               />
             </article>
           } @empty {
-            <div class="collection">
-              <h3>{{ text().moreProjects }}</h3>
-              <div class="secondary">
-                @for (item of secondary; track item.name) {
-                  <article><app-project-card [project]="item" /></article>
-                }
-              </div>
-              <div class="stack">
-                <h3>{{ text().stack }}</h3>
-                <ul>
-                  @for (name of technologies; track name) {
-                    <li>{{ name }}</li>
-                  }
-                </ul>
-              </div>
-            </div>
+            <app-more-projects [ready]="!exchanging()" />
           }
         </div>
         <svg #routeLayer class="route" aria-hidden="true">

@@ -1,0 +1,231 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.secondary {
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+  --inset: 1rem;
+  --scale: 0.17;
+}
+.gallery {
+  position: relative;
+  background: var(--panel);
+  color: var(--text);
+  min-height: 100%;
+  padding: clamp(0.85rem, 1.6vw, 1.75rem);
+  transform-origin: top left;
+  container-type: inline-size;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.thumbnail {
+  width: 100%;
+  height: clamp(10rem, 22svh, 14rem);
+}
+.viewing {
+  min-height: min-content;
+}
+.viewing .gallery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate(var(--inset), var(--inset)) scale(var(--scale));
+  border-radius: calc(0.8rem / var(--scale));
+}
+.expanded {
+  position: relative;
+  height: 100%;
+  container-type: inline-size;
+}
+.back {
+  position: absolute;
+  left: var(--inset);
+  top: var(--inset);
+  z-index: 3;
+  width: calc(100% * var(--scale));
+  height: calc(100% * var(--scale));
+  min-height: 3rem;
+  border-radius: 0.8rem;
+  border: 1px solid #ffffff99;
+  box-shadow: 0 3px 18px #0006;
+  background: transparent;
+  padding: 0;
+  overflow: hidden;
+}
+.back span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1rem 0.2rem 0.45rem;
+  background: linear-gradient(transparent, #0b151a 65%);
+  color: white;
+  font-size: clamp(0.72rem, 1.5cqw, 0.95rem);
+  font-weight: 600;
+}
+.back:hover,
+.back:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.tutorial {
+  border-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Pulsos de 950 ms hasta abrir el portafolio, sin ocultar la captura ni mover las miniaturas. */
+  .tutorial {
+    animation: guide 950ms ease-in-out infinite;
+  }
+  @keyframes guide {
+    50% {
+      box-shadow:
+        0 0 0 3px var(--accent),
+        0 0 20px color-mix(in srgb, var(--accent) 60%, transparent);
+      filter: brightness(1.22);
+    }
+  }
+  /* La galería a escala y el rótulo forman un solo botón al terminar la expansión. */
+  .viewing .gallery:not(.behind),
+  .viewing .gallery:not(.behind) + .expanded .back {
+    animation: fade-back 260ms ease-out;
+  }
+  @keyframes fade-back {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.preview {
+  --gradient-strength: 0.85;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  min-height: min-content;
+  overflow: hidden;
+  padding-top: 10rem;
+}
+.capture {
+  transform-origin: top left;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.preview .caption {
+  --fade-height: 5.5rem;
+}
+.caption h3 {
+  font-size: var(--title-size);
+  margin-bottom: 0.75rem;
+}
+/* En escritorio el resumen reserva su altura y las capturas usan el resto.
+   Las unidades cqh de los hijos se refieren al interior del marco. */
+@media (min-width: 46.01rem) {
+  .gallery {
+    container-type: size;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(0.75rem, min(1.6vw, 2.6svh), 1.75rem);
+  }
+  .tiles {
+    flex: 1 0 auto;
+    grid-auto-rows: minmax(5rem, 1fr);
+    gap: clamp(0.5rem, 1.6cqw, 1rem);
+  }
+  .thumbnail {
+    height: 100%;
+  }
+  .demo-thumbnail .label {
+    padding-inline: 0.5rem;
+    font-size: clamp(0.76rem, 7cqw, 1rem);
+  }
+}
+@media (max-width: 46rem) {
+  :host,
+  .secondary,
+  .expanded {
+    height: auto;
+  }
+  .gallery {
+    padding: clamp(0.45rem, 2.2vw, 0.8rem);
+    min-height: var(--mobile-panel-height);
+    display: flex;
+    flex-direction: column;
+  }
+  .tiles {
+    gap: 0.45rem;
+    flex: 1 0 auto;
+    display: grid;
+    grid-auto-rows: minmax(clamp(3.8rem, 11svh, 6rem), 1fr);
+  }
+  .thumbnail {
+    height: 100%;
+  }
+  .demo-thumbnail .label {
+    font-size: clamp(0.65rem, 11cqw, 0.85rem);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    padding: 1rem 0.15rem 0.35rem;
+  }
+  .tiles img {
+    object-position: var(--focus, 50%) center;
+  }
+  .preview {
+    min-height: var(--mobile-panel-height);
+    padding-top: max(4.75rem, calc(var(--mobile-panel-height) * 0.18));
+  }
+  .capture {
+    object-position: var(--focus, 50%) center;
+  }
+  .secondary {
+    --inset: 0.75rem;
+    --scale: 0.11;
+  }
+  .viewing .gallery:not(.behind) {
+    width: 300%;
+    height: 140%;
+  }
+  .back {
+    width: 33%;
+    height: 15.4%;
+  }
+}
+
+@media (max-width: 46rem) and (max-height: 48rem) {
+  .preview .caption {
+    --title-size: 1.1rem;
+    --caption-padding: 0.6rem;
+  }
+  .caption h3 {
+    margin-bottom: 0.35rem;
+  }
+}
+
+.viewing .gallery.behind {
+  transform: none;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  z-index: -1;
+}
+.gallery.behind + .expanded .back {
+  opacity: 0;
+  pointer-events: none;
+}

@@ -27,6 +27,7 @@ import { frameIntensity, frameSpan } from '../motion/trails';
 import { Preferences } from '../preferences';
 import { projects, secondaryProjects } from '../portfolio';
 import type { DrawFrame, FrameTrail, MotionTarget } from '../motion/scenes';
+import { MoreProjects } from './more-projects';
 import { ProjectCard } from '../project-card/project-card';
 
 type ProjectElement = ElementRef<HTMLElement>;
@@ -34,20 +35,13 @@ type ProjectElement = ElementRef<HTMLElement>;
 /** Mantiene el selector fijo y entrega la ficha activa al marco de la portada. */
 @Component({
   selector: 'app-projects',
-  imports: [ProjectCard],
+  imports: [ProjectCard, MoreProjects],
   templateUrl: './projects.html',
-  styleUrl: './projects.css',
+  styleUrls: ['./thumbnail.css', './projects.css'],
 })
 export class Projects implements MotionTarget {
   protected readonly projects = projects;
-  protected readonly secondary = secondaryProjects;
-  protected readonly technologies = [
-    ...new Set(
-      [...projects, ...secondaryProjects].flatMap((project) =>
-        project.technologies.map((tool) => tool.name.trim()),
-      ),
-    ),
-  ];
+  protected readonly covers = secondaryProjects.slice(0, 3);
   protected readonly text = inject(Preferences).text;
   protected readonly active = signal(0);
   protected readonly selected = computed(() => projects.slice(this.active(), this.active() + 1));

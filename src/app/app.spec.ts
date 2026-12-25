@@ -67,7 +67,9 @@ describe('App', () => {
       const previous = page.querySelector('video');
       buttons[i].click();
       await fixture.whenStable();
-      expect(page.querySelector('#project-panel h3')?.textContent).toContain(names()[i]);
+      expect(
+        page.querySelector(i === 3 ? '.tiles .label' : '#project-panel .caption h3')?.textContent,
+      ).toContain(i === 3 ? 'Portafolio' : names()[i]);
       expect(page.querySelectorAll('[aria-pressed=true].thumbnail')).toHaveLength(1);
       expect(previous?.isConnected).toBe(false);
       const folder = ['sana', 'room-mind', 'smartroom'][i];
@@ -102,26 +104,84 @@ describe('App', () => {
       expect(buttons[i].getAttribute('aria-pressed')).toBe('true');
     }
     expect(names()).toEqual(['SANA', 'Room Mind', 'SmartRoom', 'Más proyectos']);
-    expect(page.querySelector('.secondary')?.textContent).toContain('Caso de redes');
-    const stack = Array.from(page.querySelectorAll('.stack li'), (tag) => tag.textContent);
+    expect(page.querySelector('.secondary')?.textContent).toContain('Red para tres secretarías');
+    const stack = Array.from(page.querySelectorAll('.stack li'), (tag) => tag.textContent.trim());
     expect(stack).toEqual(
       expect.arrayContaining([
-        'Next.js',
+        'HTML',
         'TypeScript',
         'PostgreSQL',
-        'Wompi',
+        'AWS',
         'Angular',
         'Spring Boot',
         'Home Assistant',
-        'Postman',
+        'ASP.NET Core',
       ]),
     );
+    expect(
+      Array.from(page.querySelectorAll('.stack h3'), (heading) => heading.textContent.trim()),
+    ).toEqual(['Tecnologías que manejo', 'En aprendizaje', 'Próximos pasos']);
+    expect(stack).toHaveLength(24);
+    expect(page.querySelectorAll('.stack li img[alt=""]')).toHaveLength(24);
+    expect(page.querySelectorAll('.current li')).toHaveLength(18);
+    expect(page.querySelectorAll('.stages li')).toHaveLength(6);
+    expect(stack).not.toContain('Vercel');
     expect(new Set(stack).size).toBe(stack.length);
     expect(page.querySelector('.more')?.textContent).toContain('Más proyectos');
     expect(page.querySelector('dialog')).toBeNull();
     expect(page.querySelectorAll('.secondary article')).toHaveLength(3);
     expect(page.querySelector('.secondary')?.textContent).toContain('Predicción de rotación');
-    expect(page.querySelector('article a[href*="github.com"]')).toBeTruthy();
+    const rows = page.querySelectorAll<HTMLButtonElement>('.tiles button');
+    expect(rows[0].getAttribute('aria-expanded')).toBe('false');
+    expect(rows[0].classList.contains('tutorial')).toBe(true);
+    expect(page.querySelectorAll('.tutorial')).toHaveLength(1);
+    expect(rows[0].textContent.trim()).toBe('Portafolio · Andrés Sandino');
+    rows[1].click();
+    await fixture.whenStable();
+    page.querySelector<HTMLButtonElement>('.secondary .back')!.click();
+    await fixture.whenStable();
+    expect(rows[0].classList.contains('tutorial')).toBe(true);
+    expect(localStorage.getItem('portfolio.moreProjectsSeen')).toBeNull();
+    rows[0].click();
+    await fixture.whenStable();
+    expect(page.querySelector('.tutorial')).toBeNull();
+    expect(page.querySelector('.expanded a[href*="github.com"]')).toBeTruthy();
+    expect(page.querySelector('.expanded a[href$=".png"]')).toBeNull();
+    expect(page.querySelector('.expanded .summary')?.textContent).toContain('Anime.js');
+    expect(page.querySelectorAll('.secondary .badge')).toHaveLength(4);
+    expect(page.querySelectorAll('.secondary .badge img')).toHaveLength(4);
+    expect(page.querySelector('.secondary .all-tools')).toBeNull();
+    expect(rows[0].getAttribute('aria-expanded')).toBe('true');
+    page.querySelector<HTMLButtonElement>('.back')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector<HTMLElement>('.gallery')?.inert).toBe(false);
+    expect(page.querySelectorAll('.secondary .demo-thumbnail')).toHaveLength(3);
+    rows[1].click();
+    await fixture.whenStable();
+    expect(rows[0].getAttribute('aria-expanded')).toBe('false');
+    expect(rows[1].getAttribute('aria-expanded')).toBe('true');
+    expect(page.querySelector<HTMLElement>('.gallery')?.inert).toBe(true);
+    expect(page.querySelector('.expanded .capture')?.getAttribute('alt')).toContain('Cisco');
+    expect(
+      Array.from(page.querySelectorAll('.expanded .badge'), (tag) => tag.textContent.trim()),
+    ).toEqual(['Cisco Packet Tracer', 'VLSM', 'OSPF', 'EIGRP', 'RIPv2', 'DHCP', 'DNS', 'FTP']);
+    expect(
+      page.querySelector('.expanded a[href="/projects/redes-informe.pdf"]')?.textContent,
+    ).toContain('Ver informe completo');
+    page.querySelector<HTMLButtonElement>('.secondary .back')!.click();
+    await fixture.whenStable();
+    rows[2].click();
+    await fixture.whenStable();
+    expect(page.querySelectorAll('.expanded .badge img')).toHaveLength(9);
+    expect(page.querySelector('.expanded a[href$=".png"]')).toBeNull();
+    expect(page.querySelector('.tutorial')).toBeNull();
+    buttons[0].click();
+    await fixture.whenStable();
+    buttons[3].click();
+    await fixture.whenStable();
+    expect(page.querySelector('.secondary [aria-expanded=true]')).toBeNull();
+    expect(page.querySelector('.tutorial')).toBeNull();
+    expect(localStorage.getItem('portfolio.moreProjectsSeen')).toBe('3');
   });
 
   it('traduce la navegación y los proyectos y recuerda el idioma', async () => {

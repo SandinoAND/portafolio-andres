@@ -40,7 +40,53 @@ Desplazar la página o cambiar su tamaño completa la selección.
 
 En [portfolio.ts](../portfolio.ts), edita `projects` para SANA, Room Mind y
 SmartRoom, y `secondaryProjects` para Más proyectos. Cada ficha usa textos ES/EN.
-El resumen combina las tecnologías de ambos grupos por nombre sin duplicados.
+Cada proyecto secundario incluye una captura local en `public/projects` y su texto
+alternativo bilingüe. El resumen usa las listas independientes `current`, `learning`
+y `next` de `technologySummary` en ese mismo archivo.
+Para añadir una tecnología, registra el nombre y el archivo en `technologyLogos`
+y añade `technology(nombre)` a la lista correspondiente. Los archivos se sirven
+desde `public/projects/logos`. El resumen comparte las etiquetas de las fichas.
+[technology-summary.css](technology-summary.css) define la cuadrícula y adapta
+las filas al ancho y la altura disponibles. En escritorio, el resumen reserva su
+espacio y las tres miniaturas se reparten el resto de la altura. Ajusta
+--tag-height y --spacing para cambiar el alto y la separación de las etiquetas.
+Comprueba que los 24 nombres y la frase final se vean sin desplazar el panel a
+1536 × 620 y 960 × 540. En móvil prueba 320 × 568 y 390 × 844. Las tres
+miniaturas forman una fila y las etiquetas se ajustan al ancho del nombre.
+El texto de cierre se edita en la clave motivation de [messages.ts](../messages.ts).
+
+Los nuevos símbolos provienen de [Devicon](https://github.com/devicons/devicon)
+(licencia en `public/projects/logos/devicon-LICENSE.txt`),
+[Anime.js](https://animejs.com/assets/images/favicon.png) y de Iconify para
+[WebSocket](https://api.iconify.design/logos/websocket.svg),
+[Google Colab](https://api.iconify.design/simple-icons/googlecolab.svg) y
+[Cisco](https://api.iconify.design/simple-icons/cisco.svg). ASP.NET Core usa la marca .NET Core.
+
+[more-projects.ts](more-projects.ts) controla la vista previa y la selección fija.
+[thumbnail.css](thumbnail.css) comparte el formato de las miniaturas del selector
+y de la galería. En [more-projects.css](more-projects.css), ajusta la altura de
+.thumbnail y la opacidad --gradient-strength de la ficha abierta (0 a 1).
+La captura cubre el panel. El campo opcional `report` enlaza el informe de Redes
+guardado en `public/projects/redes-informe.pdf` mediante «Ver informe completo». La galería
+sigue montada a escala en la esquina superior izquierda, sin controles activos
+hasta regresar. En more-projects.ts, openingMs (540 ms) y closingMs (450 ms)
+controlan la duración. La captura se desplaza y escala con el recorte de la ficha
+desde la posición medida de la miniatura. Al regresar, la galería queda fija
+y la ficha se contrae hasta su miniatura original. Escape durante la apertura
+invierte el recorrido desde el fotograma actual. Con movimiento reducido el cambio es
+inmediato. Prueba pasar el ratón durante 250 ms, hacer clic o tocar la miniatura
+para ir y volver. Escape regresa a la galería y restaura el foco. ProjectTechnologyList
+usa el modo inline para mostrar todas las etiquetas en la ficha.
+En la primera visita la galería espera a que termine el intercambio y destaca
+la primera miniatura (Portafolio) con pulsos de 950 ms hasta abrir esa ficha.
+Abrir otro proyecto o recargar conserva la guía pendiente. Solo al abrir el
+portafolio se guarda la versión 3 de la guía.
+En more-projects.css, guide controla los pulsos y fade-back el fundido de 260 ms
+del botón de regreso. Con movimiento reducido solo se resalta el borde.
+Para repetir la primera visita, borra `portfolio.moreProjectsSeen` de localStorage y recarga.
+Prueba el puntero sobre una tarjeta y su enlace, clic para fijar y cerrar, y Tab,
+Enter y Espacio para alternar tarjetas. Cambia de panel y vuelve para verlas cerradas.
+
 `featured: true` muestra una etiqueta en la ficha. Los SVG de todas las
 tarjetas están en `public/projects/logos`.
 

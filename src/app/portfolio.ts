@@ -21,12 +21,59 @@ export interface Project {
   name: string;
   englishName?: string;
   demo?: ProjectDemoMedia;
+  screenshot?: string;
+  mobileFocus?: string;
   description?: LocalizedText;
   contribution: LocalizedText;
   shortName?: string;
   technologies: ProjectTechnology[];
   github?: string;
   deployment?: string;
+  report?: string;
+}
+
+// Un solo recurso local por tecnología, compartido entre fichas y resumen.
+const technologyLogos = {
+  HTML: 'html5.svg',
+  CSS: 'css3.svg',
+  JavaScript: 'javascript.svg',
+  TypeScript: 'typescript.svg',
+  Angular: 'angular.svg',
+  React: 'react.svg',
+  'Node.js': 'nodedotjs.svg',
+  npm: 'npm.svg',
+  Java: 'java.svg',
+  'Spring Boot': 'springboot.svg',
+  'C#': 'csharp.svg',
+  Python: 'python.svg',
+  pandas: 'pandas.svg',
+  NumPy: 'numpy.svg',
+  'scikit-learn': 'scikitlearn.svg',
+  'Google Colab': 'googlecolab.svg',
+  FastAPI: 'fastapi.svg',
+  PostgreSQL: 'postgresql.svg',
+  JSON: 'json.svg',
+  Docker: 'docker.svg',
+  'Home Assistant': 'homeassistant.svg',
+  WebSocket: 'websocket.svg',
+  'Anime.js': 'animejs.png',
+  AWS: 'amazonwebservices.svg',
+  Azure: 'azure.svg',
+  Playwright: 'playwright.svg',
+  'GitHub Actions': 'githubactions.svg',
+  'ASP.NET Core': 'dotnetcore.svg',
+  'Cisco Packet Tracer': 'cisco.svg',
+  VLSM: 'subnet.svg',
+  OSPF: 'routing.svg',
+  EIGRP: 'routing.svg',
+  RIPv2: 'routing.svg',
+  DHCP: 'dhcp.svg',
+  DNS: 'dns.svg',
+  FTP: 'ftp.svg',
+};
+
+function technology(name: keyof typeof technologyLogos, featured = false): ProjectTechnology {
+  return { name, logo: technologyLogos[name], featured };
 }
 
 /** Proyectos visibles, en orden de lectura. Completar solo con datos confirmados. */
@@ -43,20 +90,20 @@ export const projects: Project[] = [
     },
     technologies: [
       { name: 'Next.js', logo: 'nextjs.svg', featured: true },
-      { name: 'React', logo: 'react.svg', featured: true },
-      { name: 'TypeScript', logo: 'typescript.svg', featured: true },
+      technology('React', true),
+      technology('TypeScript', true),
       { name: 'Tailwind CSS', logo: 'tailwind.svg', featured: true },
       { name: 'NestJS', logo: 'nestjs.svg', featured: true },
-      { name: 'PostgreSQL', logo: 'postgresql.svg', featured: true },
+      technology('PostgreSQL', true),
       { name: 'Wompi', logo: 'wompi.svg', featured: true },
-      { name: 'Node.js', logo: 'nodedotjs.svg' },
+      technology('Node.js'),
       { name: 'TypeORM', logo: 'typeorm.svg' },
       { name: 'Swagger / OpenAPI', logo: 'swagger.svg' },
       { name: 'Auth0', logo: 'auth0.svg' },
       { name: 'Cloudinary', logo: 'cloudinary.svg' },
       { name: 'Gmail API', logo: 'gmail.svg' },
       { name: 'Google Calendar API', logo: 'googlecalendar.svg' },
-      { name: 'GitHub Actions', logo: 'githubactions.svg' },
+      technology('GitHub Actions'),
       { name: 'SonarCloud', logo: 'sonarcloud.svg' },
       { name: 'Postman', logo: 'postman.svg' },
     ],
@@ -80,12 +127,12 @@ export const projects: Project[] = [
       en: 'I deployed the frontend to Vercel and the API to Render with PostgreSQL on Neon. I configured CORS for preview deployments and added a notice while the server starts up.',
     },
     technologies: [
-      { name: 'React', logo: 'react.svg', featured: true },
-      { name: 'TypeScript', logo: 'typescript.svg', featured: true },
+      technology('React', true),
+      technology('TypeScript', true),
       { name: 'Vite', logo: 'vite.svg', featured: true },
       { name: 'Java 21', logo: 'openjdk.svg', featured: true },
-      { name: 'Spring Boot', logo: 'springboot.svg', featured: true },
-      { name: 'PostgreSQL', logo: 'postgresql.svg', featured: true },
+      technology('Spring Boot', true),
+      technology('PostgreSQL', true),
       { name: 'Vercel', logo: 'vercel.svg' },
       { name: 'Render', logo: 'render.svg' },
       { name: 'Neon', logo: 'neon.svg' },
@@ -111,11 +158,11 @@ export const projects: Project[] = [
       en: 'I integrated Home Assistant with the API and dashboard to control devices and monitor sensors by area. I added historical readings and configurable data retention.',
     },
     technologies: [
-      { name: 'FastAPI', logo: 'fastapi.svg', featured: true },
-      { name: 'Angular', logo: 'angular.svg', featured: true },
-      { name: 'PostgreSQL', logo: 'postgresql.svg', featured: true },
+      technology('FastAPI', true),
+      technology('Angular', true),
+      technology('PostgreSQL', true),
       { name: 'Docker Compose', logo: 'docker.svg', featured: true },
-      { name: 'Home Assistant', logo: 'homeassistant.svg', featured: true },
+      technology('Home Assistant', true),
     ],
     github: 'https://github.com/MCarvajalR/SmartRoom/tree/master',
     demo: {
@@ -128,39 +175,75 @@ export const projects: Project[] = [
 ];
 
 /** Proyectos secundarios con evidencia pública o una descripción sin enlaces privados. */
-export const secondaryProjects: Project[] = [
+export const secondaryProjects: (Project & { screenshot: string; alt: LocalizedText })[] = [
   {
+    screenshot: '/projects/portafolio.png',
+    mobileFocus: '81%',
+    alt: {
+      es: 'Portada oscura con el nombre de Andrés Sandino y una figura azul de líneas curvas',
+      en: 'Dark homepage with Andrés Sandino’s name and a blue figure drawn with curved lines',
+    },
     name: 'Portafolio · Andrés Sandino',
     englishName: 'Portfolio · Andrés Sandino',
     contribution: {
-      es: 'Desarrollé la navegación bilingüe, los temas claro y oscuro y el marco animado que acompaña el desplazamiento y la selección de proyectos.',
-      en: 'I built the bilingual navigation, light and dark themes, and the animated frame that follows scrolling and project selection.',
+      es: 'Construí todo el portafolio desde cero. Sincronicé la animación del marco de navegación con el desplazamiento de la página usando Anime.js.',
+      en: 'I built the entire portfolio from scratch. I used Anime.js to sync the navigation frame animation with page scrolling.',
     },
     technologies: [
-      { name: 'Angular' },
-      { name: 'TypeScript' },
-      { name: 'CSS' },
-      { name: 'Anime.js' },
+      technology('Angular'),
+      technology('TypeScript'),
+      technology('CSS'),
+      technology('Anime.js'),
     ],
     github: 'https://github.com/SandinoAND/portafolio-andres',
   },
   {
-    name: 'Caso de redes · 2026-1',
-    englishName: 'Network design · 2026-1',
-    contribution: {
-      es: 'Diseño de una red para Educación, Salud y Tránsito, con direccionamiento por subredes.',
-      en: 'Network design for education, health and transportation services, with a subnet addressing plan.',
+    screenshot: '/projects/redes.png',
+    report: '/projects/redes-informe.pdf',
+    alt: {
+      es: 'Topología de Cisco Packet Tracer con equipos agrupados en gris, rosa y azul',
+      en: 'Cisco Packet Tracer topology with devices grouped in gray, pink and blue',
     },
-    technologies: [{ name: 'Cisco Packet Tracer' }],
+    name: 'Red para tres secretarías',
+    englishName: 'Network for three government departments',
+    contribution: {
+      es: 'Simulé la red de Educación, Salud y Tránsito. Diseñé subredes con VLSM, configuré la redistribución de rutas entre OSPF, EIGRP y RIPv2 y probé el acceso a los servicios.',
+      en: 'I simulated a network for education, health and transport. I designed VLSM subnets, configured route redistribution across OSPF, EIGRP and RIPv2, and tested service access.',
+    },
+    technologies: [
+      technology('Cisco Packet Tracer'),
+      technology('VLSM'),
+      technology('OSPF'),
+      technology('EIGRP'),
+      technology('RIPv2'),
+      technology('DHCP'),
+      technology('DNS'),
+      technology('FTP'),
+    ],
   },
   {
+    screenshot: '/projects/rotacion.png',
+    alt: {
+      es: 'Tabla de evaluación de modelos en Fase4_Modeling_IBM_HR.ipynb de Google Colab',
+      en: 'Model evaluation table in the Google Colab notebook Fase4_Modeling_IBM_HR.ipynb',
+    },
     name: 'Predicción de rotación de personal',
     englishName: 'Employee attrition prediction',
     contribution: {
       es: 'Implementé el recálculo del riesgo de rotación al elegir o editar un registro simulado y organicé la vista para comparar los datos con el resultado.',
       en: 'I made the attrition risk update whenever a simulated record is selected or edited, and arranged the inputs and result for easy comparison.',
     },
-    technologies: [{ name: 'JavaScript' }, { name: 'JSON' }],
+    technologies: [
+      technology('HTML'),
+      technology('CSS'),
+      technology('JavaScript'),
+      technology('JSON'),
+      technology('Python'),
+      technology('pandas'),
+      technology('NumPy'),
+      technology('scikit-learn'),
+      technology('Google Colab'),
+    ],
     github: 'https://github.com/SandinoAND/prediccion-rotacion-ibm-hr',
   },
 ];
@@ -171,4 +254,30 @@ export const contact = {
   linkedin: '',
   github: 'https://github.com/SandinoAND',
   whatsapp: '',
+};
+
+/** Listas personales independientes de las integraciones de cada proyecto. */
+export const technologySummary = {
+  current: [
+    technology('HTML'),
+    technology('CSS'),
+    technology('JavaScript'),
+    technology('TypeScript'),
+    technology('Angular'),
+    technology('React'),
+    technology('Node.js'),
+    technology('npm'),
+    technology('Java'),
+    technology('Spring Boot'),
+    technology('C#'),
+    technology('Python'),
+    technology('FastAPI'),
+    technology('PostgreSQL'),
+    technology('JSON'),
+    technology('Docker'),
+    technology('Home Assistant'),
+    technology('WebSocket'),
+  ],
+  learning: [technology('Anime.js'), technology('AWS'), technology('Azure')],
+  next: [technology('Playwright'), technology('GitHub Actions'), technology('ASP.NET Core')],
 };

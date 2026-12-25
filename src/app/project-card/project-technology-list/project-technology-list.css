@@ -43,30 +43,14 @@ header button {
   transform: rotate(180deg);
 }
 
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.35rem;
-  margin: 0.35rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.15rem 0.45rem;
-  min-height: 1.45rem;
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  font-size: 0.8rem;
-  line-height: 1.2;
-}
-
 .badge img {
   object-fit: contain;
   flex: none;
+}
+
+.badge img[src$='pandas.svg'] {
+  background: #f7faff;
+  border-radius: 3px;
 }
 
 [popover] {

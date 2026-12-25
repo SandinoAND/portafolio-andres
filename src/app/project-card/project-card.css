@@ -29,10 +29,6 @@
   object-position: 55% center;
 }
 .with-demo {
-  --text: #f7faff;
-  --secondary: #e6eef6;
-  --link: #d6e9ff;
-  --border: #d6e9ff52;
   justify-content: flex-end;
   isolation: isolate;
   overflow: hidden;
@@ -47,35 +43,6 @@
 }
 .media-links {
   display: none;
-}
-.with-demo .caption {
-  --fade-height: calc(2.375rem + 4px);
-  --caption-padding: clamp(0.8rem, 2cqw, 1.5rem);
-  --title-size: clamp(1.4rem, 3.3cqw, 2.25rem);
-  position: relative;
-  z-index: 1;
-  padding: var(--caption-padding);
-}
-.with-demo .caption::before {
-  content: '';
-  position: absolute;
-  inset: calc(var(--caption-padding) + var(--title-size) * 0.575 - var(--fade-height)) 0 0;
-  z-index: -1;
-  pointer-events: none;
-  /* El filtro obliga a muestrear el video detrás de la leyenda al componer la tarjeta. */
-  backdrop-filter: blur(1px);
-  background: linear-gradient(
-    to bottom,
-    rgb(0 0 0 / 0),
-    rgb(0 0 0 / 3%) calc(var(--fade-height) * 0.125),
-    rgb(0 0 0 / 11%) calc(var(--fade-height) * 0.25),
-    rgb(0 0 0 / 23%) calc(var(--fade-height) * 0.375),
-    rgb(0 0 0 / 36%) calc(var(--fade-height) * 0.5),
-    rgb(0 0 0 / 49%) calc(var(--fade-height) * 0.625),
-    rgb(0 0 0 / 61%) calc(var(--fade-height) * 0.75),
-    rgb(0 0 0 / 69%) calc(var(--fade-height) * 0.875),
-    rgb(0 0 0 / 72%) var(--fade-height)
-  );
 }
 .with-demo h3 {
   font-size: var(--title-size);
@@ -112,14 +79,6 @@
   margin-top: 0.35rem;
   font-size: 0.95rem;
   line-height: 1.4;
-}
-
-h3 {
-  margin: 0;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-  color: var(--text);
-  font-weight: 600;
 }
 
 h4 {
@@ -221,24 +180,48 @@ h4 {
   }
 }
 
+.card:has(.summary) {
+  background: transparent;
+  border: 0;
+}
 .summary {
   display: grid;
-  gap: 0.6rem;
-  padding: 1rem;
-  height: 100%;
-  grid-template-rows: auto 1fr auto auto;
-  font-size: 0.92rem;
-}
-.summary h4 {
-  color: var(--text);
-  font-size: 1.1rem;
-  margin: 0;
+  gap: 0.65rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
 }
 .summary a {
+  position: relative;
+  z-index: 1;
   justify-self: start;
-}
-.tech-names {
-  color: var(--link);
-  font-size: 0.82rem;
   font-weight: 600;
+}
+
+@container (min-width: 36rem) {
+  .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem 1rem;
+  }
+  .summary app-project-technology-list {
+    border-left: 1px solid var(--border);
+    padding-left: 1rem;
+  }
+  .summary .description {
+    grid-column: 1 / -1;
+  }
+}
+
+.summary-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+}
+
+@media (max-width: 46rem) and (max-height: 48rem) {
+  .summary {
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
 }

@@ -25,10 +25,14 @@ import { Preferences } from '../../preferences';
 })
 export class ProjectTechnologyList {
   readonly tools = input.required<readonly ProjectTechnology[]>();
+  /** Muestra todas las etiquetas en la ficha cuando la lista es breve. */
+  readonly inline = input(false);
   protected readonly text = inject(Preferences).text;
   protected readonly expanded = signal(false);
   protected readonly hasOpened = signal(false);
-  protected readonly featured = computed(() => this.tools().filter((tool) => tool.featured));
+  protected readonly featured = computed(() =>
+    this.inline() ? this.tools() : this.tools().filter((tool) => tool.featured),
+  );
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private pinned = false;
   private hoverTimer?: number;

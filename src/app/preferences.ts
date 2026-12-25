@@ -52,6 +52,18 @@ export class Preferences {
   readonly nextLanguage = computed(() => (this.language() === 'es' ? 'EN' : 'ES'));
   readonly dark = computed(() => this.theme() === 'dark');
 
+  // Las versiones anteriores solo registraban haber visto la galería.
+  private readonly hintVersion = '3';
+  private readonly portfolioOpened = signal(read('portfolio.moreProjectsSeen') === this.hintVersion);
+  readonly showProjectHint = computed(() => !this.portfolioOpened());
+
+  /** Completa la guía solo cuando se abre la ficha del portafolio. */
+  markPortfolioOpened(): void {
+    if (this.portfolioOpened()) return;
+    this.portfolioOpened.set(true);
+    save('portfolio.moreProjectsSeen', this.hintVersion);
+  }
+
   private reveal?: { x: number; y: number };
 
   /** Lee el radio ya interpolado por CSS, incluida la aceleración de la transición. */

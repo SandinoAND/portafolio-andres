@@ -8,7 +8,11 @@
     <a [href]="item.deployment" [attr.target]="linkTarget" rel="noopener">{{ text().preview }} ↗</a>
   }
 </ng-template>
-<div class="card" [class.with-demo]="item.demo && !thumbnail()">
+<div
+  class="card"
+  [class.project-overlay]="item.demo && !thumbnail()"
+  [class.with-demo]="item.demo && !thumbnail()"
+>
   @if (item.demo; as demo) {
     @if (thumbnail()) {
       <div class="visual" aria-hidden="true">
@@ -46,17 +50,22 @@
     }
   } @else {
     <div class="summary">
-      <h4>{{ preferences.language() === 'en' ? (item.englishName ?? item.name) : item.name }}</h4>
-      <p>{{ item.contribution[preferences.language()] }}</p>
-      <p class="tech-names">
-        @for (tool of item.technologies; track tool.name) {
-          {{ tool.name }}
-          @if (!$last) {
-            ·
+      @if (item.description; as description) {
+        <p class="description">{{ description[preferences.language()] }}</p>
+      }
+      <div>
+        <h4>{{ text().contribution }}</h4>
+        <p>{{ item.contribution[preferences.language()] }}</p>
+      </div>
+      <app-project-technology-list [tools]="item.technologies" [inline]="true" />
+      @if (item.github || item.deployment || item.report) {
+        <div class="summary-links">
+          <ng-container *ngTemplateOutlet="projectLinks" />
+          @if (item.report) {
+            <a [href]="item.report" target="_blank" rel="noopener">{{ text().report }} ↗</a>
           }
-        }
-      </p>
-      <ng-container *ngTemplateOutlet="projectLinks" />
+        </div>
+      }
     </div>
   }
 </div>

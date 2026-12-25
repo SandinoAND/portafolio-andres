@@ -1,0 +1,179 @@
+.stack {
+  --spacing: clamp(0.4rem, 1cqw, 0.8rem);
+  --tag-height: clamp(2rem, 3.6cqw, 2.6rem);
+  display: grid;
+  /* Cinco columnas iguales, con un hueco mayor entre los dos grupos. */
+  --separator: calc(3 * var(--spacing));
+  --column: calc((100% - var(--separator) - 3 * var(--spacing)) / 5);
+  grid-template-columns: calc(3 * var(--column) + 2 * var(--spacing)) minmax(0, 1fr);
+  gap: var(--separator);
+  margin-top: clamp(1.5rem, 3cqw, 2.5rem);
+}
+.stack h3 {
+  color: var(--text);
+  margin: 0 0 1rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.stages,
+.stack .technology-tags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing);
+}
+.stack .technology-tags {
+  grid-template-columns: 1fr;
+  margin: 0;
+}
+.current .technology-tags {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.stack .technology-tags li {
+  gap: 0.55rem;
+  padding: 0.3rem 0.75rem;
+  min-height: var(--tag-height);
+  border-radius: 2rem;
+  background: var(--panel);
+  color: var(--text);
+  font-size: clamp(0.8rem, 1.38cqw, 0.92rem);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.technology-tags img {
+  flex: none;
+  object-fit: contain;
+}
+.technology-tags img:is([src$='websocket.svg'], [src$='amazonwebservices.svg']) {
+  background: light-dark(transparent, #f7faff);
+  padding: 1px;
+  border-radius: 3px;
+}
+.technology-tags img:is([src$='dotnetcore.svg'], [src$='java.svg']) {
+  filter: brightness(1.35);
+}
+.stack p {
+  margin: calc(var(--spacing) * 1.5) 0 0;
+  padding-top: var(--spacing);
+  border-top: 1px solid var(--border);
+  color: var(--secondary);
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+/* En escritorio la altura del panel guía el tamaño de las seis filas.
+   El mínimo mantiene legibles los logos en ventanas de poca altura. */
+@media (min-width: 46.01rem) {
+  .stack .technology-tags li {
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
+  }
+  .stack {
+    flex: none;
+    --spacing: clamp(0.25rem, 1.35cqh, 0.8rem);
+    --tag-height: clamp(1.6rem, 6cqh, 2.7rem);
+    margin-top: clamp(0.8rem, 3.8cqh, 2.5rem);
+  }
+  .stack h3 {
+    margin-bottom: clamp(0.45rem, 2cqh, 1rem);
+    font-size: clamp(0.84rem, min(2.1cqw, 3.6cqh), 1.15rem);
+  }
+  .stack .technology-tags li {
+    padding-block: 0.12rem;
+    padding-inline: clamp(0.35rem, 1cqw, 0.85rem);
+    gap: clamp(0.3rem, 0.65cqw, 0.55rem);
+  }
+  .stack p {
+    font-size: clamp(0.8rem, 1.45cqw, 0.93rem);
+    line-height: 1.35;
+  }
+  @container (max-width: 52rem) {
+    .stack .technology-tags li {
+      padding-inline: 0.35rem;
+      font-size: 0.765rem;
+      gap: 0.3rem;
+    }
+  }
+  @container (max-width: 43.99rem) {
+    .stack {
+      --spacing: clamp(0.2rem, 1cqh, 0.6rem);
+      --tag-height: clamp(1.45rem, 4.65cqh, 2.5rem);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .stack h3 {
+      font-size: clamp(0.76rem, 2.42cqw, 1rem);
+    }
+    .current .technology-tags {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .technology-tags img {
+      width: 15px;
+      height: 15px;
+    }
+    .stack .technology-tags li {
+      padding-inline: 0.3rem;
+      gap: 0.22rem;
+    }
+  }
+  @container (max-height: 23rem) and (max-width: 43.99rem) {
+    .stack {
+      --spacing: 0.15rem;
+      --tag-height: 1.3rem;
+      margin-top: 0.5rem;
+    }
+    .stack .technology-tags li {
+      padding-block: 0.08rem;
+    }
+  }
+}
+@media (max-width: 46rem) {
+  .stack {
+    --spacing: clamp(0.16rem, 0.52svh, 0.35rem);
+    --tag-height: clamp(1.22rem, 3.3svh, 2rem);
+    grid-template-columns: 1fr;
+    gap: calc(2 * var(--spacing));
+    margin-top: calc(2 * var(--spacing));
+  }
+  .stack h3 {
+    font-size: clamp(0.82rem, 1.85svh, 1rem);
+    margin-bottom: var(--spacing);
+  }
+  .stack .technology-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing);
+  }
+  .stack .technology-tags li {
+    padding: 0.08rem clamp(0.24rem, 1.3cqw, 0.55rem);
+    font-size: clamp(0.685rem, min(3.95cqw, 1.6svh), 0.84rem);
+    gap: 0.24rem;
+    white-space: nowrap;
+  }
+  .technology-tags img {
+    width: clamp(0.75rem, 4cqw, 1rem);
+    height: clamp(0.75rem, 4cqw, 1rem);
+  }
+  .stages .technology-tags {
+    display: grid;
+    justify-items: start;
+  }
+  .stack p {
+    font-size: clamp(0.7rem, 1.5svh, 0.88rem);
+    margin-top: calc(1.5 * var(--spacing));
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 46rem) and (max-height: 40rem) {
+  .stack {
+    --spacing: 0.14rem;
+    --tag-height: 1.15rem;
+  }
+  .stack .technology-tags li {
+    padding-inline: 0.2rem;
+    gap: 0.18rem;
+  }
+  .stack p {
+    margin-top: 0.18rem;
+  }
+}
