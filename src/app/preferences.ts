@@ -48,7 +48,6 @@ export class Preferences {
 
   readonly language = this.selectedLanguage.asReadonly();
   readonly text = computed(() => messages[this.language()]);
-  readonly alternateIntro = computed(() => messages[this.language() === 'es' ? 'en' : 'es'].intro);
   readonly nextLanguage = computed(() => (this.language() === 'es' ? 'EN' : 'ES'));
   readonly dark = computed(() => this.theme() === 'dark');
 

@@ -7,7 +7,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { animate, onScroll } from 'animejs';
 import { Preferences } from '../preferences';
 
 /** Enlaza las secciones y sincroniza el indicador con el desplazamiento real. */
@@ -18,6 +17,7 @@ import { Preferences } from '../preferences';
 })
 export class Navigation {
   protected readonly preferences = inject(Preferences);
+  protected readonly query = location.search;
   protected readonly text = this.preferences.text;
   protected readonly active = signal('#inicio');
   private readonly menu = viewChild.required<ElementRef<HTMLElement>>('menu');
@@ -44,24 +44,28 @@ export class Navigation {
       const links = Array.from(menu.querySelectorAll('a'));
       const sections = links.map((link) => document.getElementById(link.hash.slice(1))!);
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const state = { progress: 0 };
       let stops: number[] = [];
-      let height = 0;
+      let threshold = 0;
       const render = () => {
-        const y = state.progress * height;
+        const y = window.scrollY;
         let index = 0;
         while (index < stops.length - 1 && y >= stops[index + 1] - 1) index++;
         const length = (stops[index + 1] ?? stops[index]) - stops[index];
         const fraction = length > 0 ? Math.max(0, (y - stops[index]) / length) : 0;
-        this.active.set(links[index].hash);
+        // La sección ya domina la pantalla antes de tocar la barra.
+        const remaining = stops[index + 1] - y;
+        const current =
+          length > 0 && remaining <= Math.min(threshold, length / 2) ? index + 1 : index;
+        this.active.set(links[current].hash);
         // Sin movimiento, la punta salta solo al cambiar de sección.
-        menu.style.setProperty('--position', String(index + (reduced.matches ? 0 : fraction)));
+        menu.style.setProperty('--position', String(reduced.matches ? current : index + fraction));
       };
       // El carrusel ocupa varias pantallas, pero cada sección tiene un tramo
       // de la misma longitud en el menú. Las paradas se miden en píxeles.
       const measure = () => {
         const inset = menu.parentElement!.offsetHeight;
-        height = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const height = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        threshold = (window.innerHeight - inset) * 0.4;
         // Contacto puede alcanzar el final del documento antes de llegar al encabezado.
         stops = sections.map((section) =>
           Math.min(
@@ -69,37 +73,41 @@ export class Navigation {
             Math.max(0, section.getBoundingClientRect().top + window.scrollY - inset),
           ),
         );
-        state.progress = height ? window.scrollY / height : 0;
         render();
       };
       measure();
-      const scroll = onScroll({
-        target: document.body,
-        enter: 'start start',
-        leave: 'end end',
-        sync: true,
-      });
-      const animation = animate(state, {
-        progress: [0, 1],
-        ease: 'linear',
-        autoplay: scroll,
-        onRender: render,
-      });
-      const refresh = () => {
-        scroll.refresh();
-        measure();
+      // Conservar el destino del enlace durante el desplazamiento suave y
+      // evitar añadir una entrada al historial por cada sección atravesada.
+      const syncHash = () => {
+        const hash = this.active();
+        if (location.hash !== hash && (location.hash || hash !== '#inicio')) {
+          const url = new URL(location.href);
+          url.hash = hash;
+          history.replaceState(history.state, '', url);
+        }
       };
-      const resize = new ResizeObserver(refresh);
+      let timer: number | undefined;
+      const onScroll = () => {
+        render();
+        if (!('onscrollend' in document)) {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(syncHash, 150);
+        }
+      };
+      document.addEventListener('scroll', onScroll);
+      document.addEventListener('scrollend', syncHash);
+      const resize = new ResizeObserver(measure);
       for (const box of [document.body, menu.parentElement!, ...sections]) resize.observe(box);
-      window.addEventListener('resize', refresh);
-      reduced.addEventListener('change', refresh);
+      window.addEventListener('resize', measure);
+      reduced.addEventListener('change', measure);
       destroy.onDestroy(() => {
         visibility?.disconnect();
         resize.disconnect();
-        window.removeEventListener('resize', refresh);
-        reduced.removeEventListener('change', refresh);
-        scroll.revert();
-        animation.revert();
+        window.removeEventListener('resize', measure);
+        reduced.removeEventListener('change', measure);
+        document.removeEventListener('scroll', onScroll);
+        document.removeEventListener('scrollend', syncHash);
+        window.clearTimeout(timer);
       });
     });
   }

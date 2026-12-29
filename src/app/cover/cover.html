@@ -5,19 +5,24 @@
         <span class="translation">{{ text().role }}</span>
       </p>
       <h1 id="name">Andrés<br />Sandino</h1>
-      <p class="summary" [attr.data-alternate]="alternateIntro()">
-        <span class="translation">{{ text().intro }}</span>
-      </p>
       <div #actions class="actions">
-        <button type="button" disabled>
+        <a href="andres-sandino-cv.pdf" download>
+          {{ text().download }}
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
           </svg>
-          {{ text().download }}
-        </button>
-        <a [attr.href]="whatsapp || null" [attr.aria-disabled]="!whatsapp">
+        </a>
+        <a
+          class="primary"
+          [attr.href]="whatsapp || null"
+          [attr.aria-disabled]="!whatsapp"
+          target="_blank"
+          rel="noopener"
+        >
           {{ text().connect }}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.6-5A9 9 0 1 1 9 19Z" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <use href="whatsapp.svg#whatsapp" />
+          </svg>
         </a>
       </div>
     </div>

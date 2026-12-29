@@ -1,17 +1,99 @@
-<footer class="portfolio-section" id="contacto" tabindex="-1" aria-labelledby="contact-title">
-  <h2 id="contact-title">{{ text().contact }}</h2>
-  <div class="contacts">
-    @if (contact.email) {
-      <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>
-    } @else {
-      <span>{{ text().email }} · {{ text().pending }}</span>
-    }
-    @if (contact.linkedin) {
-      <a [href]="contact.linkedin">LinkedIn ↗</a>
-    } @else {
-      <span>LinkedIn · {{ text().pending }}</span>
-    }
-    <a [href]="contact.github">GitHub ↗</a>
-    <a class="back" href="#inicio">↑ {{ text().back }}</a>
+<footer
+  #footer
+  class="portfolio-section"
+  id="contacto"
+  tabindex="-1"
+  aria-labelledby="contact-title"
+>
+  <div class="layout">
+    <div #copy class="copy translation">
+      <h2 #part id="contact-title">{{ text().contactTitle }}</h2>
+      <p #part>{{ text().contactIntro }}</p>
+      <div #part class="mail">
+        <a
+          class="primary"
+          role="link"
+          target="_blank"
+          rel="noopener"
+          [attr.href]="contact.email ? 'mailto:' + contact.email : null"
+          [attr.aria-disabled]="contact.email ? null : true"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="3" />
+            <path d="m3 6 9 7 9-7" />
+          </svg>
+          <span>{{ contact.email || text().email + ' · ' + text().pending }}</span>
+        </a>
+        @if (contact.email) {
+          <button
+            type="button"
+            (click)="copyEmail()"
+            [attr.aria-label]="text().copyEmail"
+            [title]="text().copyEmail"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              @if (feedback() === 'copied') {
+                <path d="m4 12 5 5L20 6" />
+              } @else {
+                <rect x="8" y="8" width="13" height="13" rx="3" />
+                <path d="M15 5a2 2 0 0 0-2-2H6a3 3 0 0 0-3 3v7a2 2 0 0 0 2 2" />
+              }
+            </svg>
+          </button>
+        }
+      </div>
+      <div class="feedback" role="status">
+        @if (feedback(); as key) {
+          {{ text()[key] }}
+        }
+      </div>
+      <div #part class="actions">
+        <a target="_blank" rel="noopener" [href]="contact.linkedin">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M8 10v7m0-11v2m4 2v7m0-4a2.6 2.6 0 0 1 5.2 0v4" />
+          </svg>
+          {{ text().linkedin }}
+        </a>
+        <a target="_blank" rel="noopener" [href]="contact.github">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 22v-3c-4 1-4-2-6-2.5M15 22v-4a3 3 0 0 0-1-2.5c4-.5 7-2 7-7a6 6 0 0 0-1.5-4L19 1.8 15 3a14 14 0 0 0-6 0L5 1.8l-.5 2.7A6 6 0 0 0 3 8.5c0 5 3 6.5 7 7A3 3 0 0 0 9 18v1"
+            />
+          </svg>
+          {{ text().github }}
+        </a>
+        <a
+          role="link"
+          target="_blank"
+          rel="noopener"
+          [attr.href]="contact.instagram || null"
+          [attr.aria-disabled]="contact.instagram ? null : true"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="6" />
+            <circle cx="12" cy="12" r="4.5" />
+            <circle cx="18" cy="6" r=".6" />
+          </svg>
+          {{ text().instagram }}
+        </a>
+        @if (contact.whatsapp) {
+          <a target="_blank" rel="noopener" [href]="contact.whatsapp">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <use href="whatsapp.svg#whatsapp" />
+            </svg>
+            {{ text().whatsapp }}
+          </a>
+        }
+      </div>
+    </div>
+    <figure #mark aria-hidden="true">
+      <svg viewBox="0 0 45 36">
+        @for (contour of contours; track contour) {
+          <path class="strand" [attr.d]="contour" />
+        }
+        <use href="monogram.svg#as" />
+      </svg>
+    </figure>
   </div>
 </footer>

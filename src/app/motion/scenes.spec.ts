@@ -1,4 +1,45 @@
-import { clearancePower, portraitProgress, rowOffset, sceneProgress } from './scenes';
+import {
+  clearancePower,
+  contactCopyProgress,
+  portraitProgress,
+  profileProgress,
+  rowOffset,
+  sceneProgress,
+} from './scenes';
+
+describe('Entrada de Contacto', () => {
+  it('escalona los cuatro bloques y completa la entrada al llegar al ancla', () => {
+    const tops = [0.1, 0.2, 0.5, 0.95];
+    const blocks = (p: number) => tops.map((top, i) => contactCopyProgress(p, i, top));
+    expect(blocks(0)).toEqual([0, 0, 0, 0]);
+    expect(blocks(0.4)[0]).toBe(1);
+    expect(blocks(0.4)[1]).toBeGreaterThan(blocks(0.4)[2]);
+    expect(blocks(0.4).slice(2)).toEqual([0, 0]);
+    expect(blocks(1)).toEqual([1, 1, 1, 1]);
+    expect(blocks(0.9)[3]).toBeLessThan(1);
+    expect(blocks(0.9)[3]).toBeGreaterThan(0);
+  });
+});
+
+describe('Contenido de Sobre mí', () => {
+  it('presenta biografía, formación y experiencia en orden y permite retroceder', () => {
+    const blocks = (p: number) => [0.1, 0.3, 0.7].map((top, i) => profileProgress(p, i, top));
+    expect(blocks(0)).toEqual([0, 0, 0]);
+    expect(blocks(0.45)[0]).toBeGreaterThan(0);
+    expect(blocks(0.45).slice(1)).toEqual([0, 0]);
+    expect(blocks(0.65)[1]).toBeGreaterThan(0);
+    expect(blocks(0.65)[2]).toBe(0);
+    expect(blocks(1)).toEqual([1, 1, 1]);
+    expect(blocks(0.85)[2]).toBeLessThan(1);
+    expect(blocks(0.85)[2]).toBeGreaterThan(0);
+  });
+
+  it('espera a que la experiencia llegue a la pantalla en un perfil alto', () => {
+    expect(profileProgress(1, 2, 1.3)).toBe(0);
+    expect(profileProgress(1.4, 2, 1.3)).toBeGreaterThan(0);
+    expect(profileProgress(1.6, 2, 1.3)).toBe(1);
+  });
+});
 
 describe('Transición entre secciones', () => {
   it('cierra el marco antes en móvil y conserva ambos extremos', () => {
@@ -6,20 +47,38 @@ describe('Transición entre secciones', () => {
       expect(portraitProgress(0, columns)).toEqual({ circle: 0, card: 1, photo: 0 });
       expect(portraitProgress(1, columns)).toEqual({ circle: 1, card: 0, photo: 1 });
     }
-    expect(portraitProgress(0.76, false).circle).toBe(1);
-    expect(portraitProgress(0.76, true).photo).toBeLessThan(1);
+    expect(portraitProgress(0.38, false).circle).toBe(1);
+    expect(portraitProgress(0.38, true).circle).toBeLessThan(1);
     expect(portraitProgress(0.245, true).circle).toBeCloseTo(0.5);
   });
 
-  it('recoge la ficha antes de revelar la foto desde el centro', () => {
+  it('cruza la ficha y el retrato sin dejar un marco vacío al invertir el recorrido', () => {
     for (const columns of [false, true]) {
       const travel = columns ? 0.98 : 0.76;
       const at = (t: number) => portraitProgress(t * travel, columns);
       expect(at(0.25).card).toBeGreaterThan(0);
       expect(at(0.25).card).toBeLessThan(1);
-      expect(at(0.5)).toEqual({ circle: 1, card: 0, photo: 0 });
-      expect(at(0.75).photo).toBeCloseTo(0.5);
-      expect(at(1).photo).toBe(1);
+      expect(at(0.25).photo).toBeGreaterThan(0);
+      expect(at(0.5).circle).toBe(1);
+      expect(at(0.5).photo).toBeGreaterThan(0.55);
+      for (let step = 100; step > 0; step--) {
+        const current = at(step / 100);
+        const previous = at((step - 1) / 100);
+        expect(current.card).toBeLessThanOrEqual(previous.card);
+        expect(current.photo).toBeGreaterThanOrEqual(previous.photo);
+        expect(current.card + current.photo).toBeGreaterThan(0.4);
+      }
+    }
+  });
+
+  it('mantiene el crecimiento de la foto y los anillos hasta el ancla de Sobre mí', () => {
+    for (const columns of [false, true]) {
+      const size = (p: number) => portraitProgress(p, columns).photo;
+      for (let step = 5; step < 10; step++) {
+        expect(size((step + 1) / 10) - size(step / 10)).toBeGreaterThan(0.06);
+      }
+      expect(size(1)).toBe(1);
+      expect(size(1.1)).toBe(1);
     }
   });
 

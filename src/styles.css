@@ -133,6 +133,54 @@ button {
   }
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.actions > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 2rem;
+  padding: 0.85rem 1.25rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--secondary);
+  cursor: not-allowed;
+}
+.actions .primary {
+  background: var(--link);
+  color: var(--panel);
+  text-decoration: none;
+}
+.actions a[href] {
+  cursor: pointer;
+  text-decoration: none;
+}
+.actions a[href]:hover {
+  text-decoration: underline;
+}
+.actions svg {
+  width: 1.2rem;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+@media (min-width: 46.01rem) and (max-width: 60rem) {
+  .actions > * {
+    font-size: 0.875rem;
+    gap: 0.35rem;
+    padding-inline: 0.65rem;
+  }
+}
+
 .portfolio-section {
   padding: clamp(3rem, 7vw, 7rem) var(--gutter);
 }

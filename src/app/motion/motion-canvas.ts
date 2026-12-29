@@ -8,7 +8,7 @@ import {
   DestroyRef,
 } from '@angular/core';
 import { MotionService } from './motion.service';
-import type { MotionDestination, MotionOrigin, MotionTarget } from './scenes';
+import type { MotionDestination, MotionFooter, MotionOrigin, MotionTarget } from './scenes';
 
 /** Capa única de dibujo. Las secciones conservan sus propios contenidos y controles. */
 @Component({
@@ -19,6 +19,7 @@ import type { MotionDestination, MotionOrigin, MotionTarget } from './scenes';
 })
 export class MotionCanvas {
   readonly destination = input.required<MotionDestination>();
+  readonly footer = input.required<MotionFooter>();
   readonly from = input.required<MotionOrigin>();
   readonly to = input.required<MotionTarget>();
   private readonly motion = inject(MotionService);
@@ -34,6 +35,7 @@ export class MotionCanvas {
         this.from().motionOrigin(),
         this.to().motionTarget(),
         this.destination().motionDestination(),
+        this.footer().motionFooter(),
         {
           layer: this.host.nativeElement,
           frame: this.frame().nativeElement,

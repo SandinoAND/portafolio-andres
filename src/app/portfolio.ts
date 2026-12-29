@@ -250,10 +250,11 @@ export const secondaryProjects: (Project & { screenshot: string; alt: LocalizedT
 
 /** Los campos vacíos mantienen los canales pendientes sin enlaces activos. */
 export const contact = {
-  email: '',
-  linkedin: '',
+  email: 'andressandino22@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/andres-sandino/',
+  instagram: 'https://www.instagram.com/_andresandino_/',
   github: 'https://github.com/SandinoAND',
-  whatsapp: '',
+  whatsapp: 'https://wa.me/573106717989',
 };
 
 /** Listas personales independientes de las integraciones de cada proyecto. */

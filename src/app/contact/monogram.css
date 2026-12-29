@@ -1,0 +1,68 @@
+figure {
+  /* Sin animación el letrero conserva su iluminación completa. */
+  --charge: 1;
+  --pulse: calc(4 * var(--charge) * (1 - var(--charge)));
+  width: min(100%, var(--frame-size));
+  aspect-ratio: 1;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+figure::before {
+  content: '';
+  position: absolute;
+  /* El halo se desvanece antes de alcanzar el menú o los bordes del pie. */
+  inset: -35%;
+  margin: auto;
+  width: min(170%, 100% + 2 * var(--foot-space, var(--gutter)), 100dvh - var(--bar-height));
+  aspect-ratio: 1;
+  height: auto;
+  background:
+    radial-gradient(light-dark(#484848, var(--accent)) 1px, transparent 1.3px) center / 16px 16px,
+    radial-gradient(closest-side, light-dark(transparent, var(--accent)), transparent);
+  mask-image: radial-gradient(closest-side, light-dark(#000, #0009), transparent);
+  opacity: calc(0.48 * var(--charge) + 0.32 * var(--pulse));
+  scale: calc(0.55 + 0.45 * var(--charge));
+  transform-origin: 41% 31%;
+}
+figure.animated {
+  --charge: 0;
+}
+/* La conexión está en (14, 4) del viewBox de 45 × 36. La luz se propaga
+   desde ese vértice y deja el trazo original al completar la vuelta. */
+.animated svg {
+  --edge: calc(125% * var(--charge) - 22%);
+  mask-image: radial-gradient(
+    circle farthest-corner at 31.11% 11.11%,
+    black var(--edge),
+    #0003 calc(var(--edge) + 22%)
+  );
+}
+.animated use {
+  filter: drop-shadow(0 0 calc(0.65px * var(--pulse)) light-dark(transparent, var(--accent)));
+}
+.animated::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 6% 6% at 34% 17%, light-dark(transparent, var(--link)), transparent);
+  opacity: calc(0.55 * var(--pulse) * (1 - var(--charge)));
+  pointer-events: none;
+}
+figure svg {
+  position: relative;
+  width: 84%;
+  overflow: visible;
+  pointer-events: none;
+  stroke: currentColor;
+}
+.strand {
+  fill: none;
+  stroke: light-dark(var(--accent), #9dbfff);
+  stroke-width: 0.3;
+  stroke-linejoin: round;
+}
+.animated .strand {
+  display: none;
+}

@@ -13,10 +13,10 @@ los estilos CSS y la lógica TypeScript de su componente.
   Portada y Proyectos son secciones hermanas y se conectan a MotionCanvas mediante from y to.
 - [projects/](projects/README.md) presenta el selector manual y las fichas.
 - `about/` organiza la formación, el perfil, los intereses y la colaboración.
-- `contact/` contiene el pie de página y el enlace para volver al inicio.
+- `contact/` contiene los canales de contacto del pie de página.
 - `cover/cover.html` contiene el nombre, las acciones y el origen de la figura.
-  La descarga permanece deshabilitada. Añade la URL completa en `contact.whatsapp`
-  de `portfolio.ts` para habilitar Conectar.
+  Sustituye `public/andres-sandino-cv.pdf` para actualizar el CV. Conectar usa
+  `contact.whatsapp` de `portfolio.ts` y comparte el icono de WhatsApp con Contacto.
 - `portfolio.ts` reúne los proyectos y los canales de contacto. Cada entrada de
   `projects` alimenta una ficha de `project-card/`. Su TypeScript recibe los datos,
   el HTML omite enlaces ausentes y el CSS organiza la ficha. Usa los mismos nombres

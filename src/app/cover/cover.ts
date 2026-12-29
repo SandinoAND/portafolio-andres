@@ -13,9 +13,7 @@ import type { MotionOrigin } from '../motion/scenes';
 export class Cover implements MotionOrigin {
   protected readonly still = inject(MotionService).still;
   protected readonly whatsapp = contact.whatsapp;
-  private readonly preferences = inject(Preferences);
-  protected readonly text = this.preferences.text;
-  protected readonly alternateIntro = this.preferences.alternateIntro;
+  protected readonly text = inject(Preferences).text;
   private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
   private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
   private readonly origin = viewChild.required<ElementRef<HTMLElement>>('origin');

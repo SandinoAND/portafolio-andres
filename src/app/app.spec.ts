@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
+import { contact } from './portfolio';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -40,9 +41,26 @@ describe('App', () => {
     expect(
       page.querySelector('#project-panel button[aria-expanded]')?.getAttribute('aria-expanded'),
     ).toBe('false');
-    expect(page.querySelector('.actions button:disabled')).toBeTruthy();
-    expect(page.querySelector('.actions a')?.hasAttribute('href')).toBe(false);
-    expect(page.querySelector('footer#contacto')).toBeTruthy();
+    const cv = page.querySelector('app-cover a[download]');
+    expect(cv?.getAttribute('href')).toBe('andres-sandino-cv.pdf');
+    expect(cv?.textContent.trim()).toBe('Descargar CV');
+    expect(page.querySelector('app-cover a.primary')?.getAttribute('href')).toBe(contact.whatsapp);
+    const outgoing = page.querySelectorAll<HTMLAnchorElement>(
+      'main a[href]:not([download]), footer a[href]',
+    );
+    for (const link of outgoing) {
+      expect(link.target).toBe('_blank');
+      expect(link.relList.contains('noopener')).toBe(true);
+    }
+    expect(page.querySelector('footer#contacto h2')?.textContent).toBe('Hablemos');
+    const mail = page.querySelector('footer .primary');
+    expect(mail?.textContent.trim()).toBe(contact.email);
+    expect(mail?.getAttribute('href')).toBe('mailto:' + contact.email);
+    const instagram = Array.from(page.querySelectorAll('footer a')).find((link) =>
+      link.textContent.includes('Instagram'),
+    );
+    expect(instagram?.getAttribute('aria-disabled')).toBe(contact.instagram ? null : 'true');
+    expect(instagram?.getAttribute('href')).toBe(contact.instagram || null);
   });
 
   it('conserva el orden del selector y resume las tecnologías sin duplicados', async () => {

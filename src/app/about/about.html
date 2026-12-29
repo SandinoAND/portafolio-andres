@@ -10,9 +10,9 @@
     <figure #portrait>
       <img src="andres-sandino.png" width="800" height="800" alt="Andrés Sandino" />
     </figure>
-    <div class="profile translation">
-      <p class="bio">{{ text().bio }}</p>
-      <div class="credentials">
+    <div #profile class="profile translation">
+      <p #part class="bio">{{ text().bio }}</p>
+      <div #part class="credentials">
         <section class="education">
           <h3>{{ text().education }}</h3>
           <div class="school">
@@ -33,7 +33,7 @@
           </a>
         </section>
       </div>
-      <section class="experience">
+      <section #part class="experience">
         <h3>{{ text().otherExperience }}</h3>
         <a
           href="https://www.kodland.org/es"

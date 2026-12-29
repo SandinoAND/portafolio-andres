@@ -1,7 +1,6 @@
 #sobre-mi {
   min-height: calc(100svh - var(--bar-height));
   display: grid;
-  align-items: center;
   padding-block: clamp(1rem, 3svh, 3rem);
 }
 /* Al llegar con Enter, señalar la introducción sin dibujar otro marco. */
@@ -15,8 +14,7 @@
 .layout {
   /* El diámetro de la foto excluye el espacio interior y los tres anillos. */
   --photo: min(clamp(250px, 21vw, 300px), 100svh - var(--bar-height) - 7rem);
-  --diameter: calc(var(--photo) + 2 * (15px + var(--gap)));
-  --gap: 10px;
+  --diameter: calc(var(--photo) + 50px);
   width: min(100%, 73rem);
   margin: auto;
   display: grid;
@@ -37,7 +35,7 @@ figure {
   width: min(100%, var(--diameter));
   aspect-ratio: 1;
   /* El tercer trazo del lienzo está a 15 px del borde exterior. */
-  padding: calc(15px + var(--gap));
+  padding: 25px;
   position: relative;
 }
 figure img {
@@ -46,10 +44,8 @@ figure img {
   display: block;
   width: 100%;
   height: 100%;
-  translate: 0 var(--photo-offset, 0px);
-  filter: brightness(var(--photo-brightness, 1));
-  clip-path: circle(var(--photo-radius, 50%) at center);
-  object-fit: cover;
+  translate: var(--photo-offset, 0px 0px);
+  scale: var(--photo-scale, 1);
   border-radius: 50%;
 }
 /* Los tres anillos quedan visibles también si no hay contexto de dibujo. */
@@ -71,7 +67,12 @@ figure:not(.animated)::before {
   z-index: 2;
   background: var(--background);
 }
-.profile > :is(.credentials, .experience) {
+/* El foco de teclado muestra de inmediato el bloque que contiene el enlace. */
+.profile > :not(:focus-within) {
+  opacity: var(--reveal, 1);
+  translate: 0 calc(18px * (1 - var(--reveal, 1)));
+}
+.credentials, .experience {
   --space: clamp(0.75rem, 2svh, 1.25rem);
   border-top: 1px solid var(--border);
   margin-top: var(--space);
@@ -105,7 +106,7 @@ h3 {
 .experience a {
   display: flex;
   gap: 0.85rem;
-  align-items: start;
+  align-items: center;
 }
 .profile img {
   background: #102b48;
@@ -122,7 +123,7 @@ h3 {
   display: grid;
   gap: var(--space);
 }
-.credentials .detail {
+.detail {
   margin-top: 0.5rem;
 }
 .certificates strong {
@@ -154,7 +155,7 @@ h3 {
   width: 100%;
   margin-bottom: 0.15rem;
 }
-.experience ul {
+ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 1rem;
@@ -163,7 +164,7 @@ h3 {
   padding: 0;
   list-style: none;
 }
-.experience li::before {
+li::before {
   content: '';
   display: inline-block;
   width: 0.36em;
@@ -177,7 +178,6 @@ h3 {
   width: fit-content;
   font-size: 1.1em;
   font-weight: 600;
-  align-items: center;
   text-decoration: none;
   color: inherit;
 }
@@ -188,6 +188,23 @@ h3 {
 .experience a:hover {
   text-decoration: underline;
 }
+@media (max-width: 64rem) {
+  .profile {
+    text-align: center;
+  }
+  p {
+    text-wrap: balance;
+  }
+  .school, .experience, ul {
+    justify-content: center;
+  }
+}
+@media (46rem < width <= 64rem) {
+  .layout {
+    --photo: min(19vw, 100svh - var(--bar-height) - 7rem);
+    gap: 2rem;
+  }
+}
 @media (46rem < width <= 70rem) and (max-height: 40rem) {
   #sobre-mi {
     padding-inline: 3vw;
@@ -195,11 +212,50 @@ h3 {
 }
 @media (max-width: 46rem) {
   .layout {
-    --photo: min(48vw, 200px, 100svh - var(--bar-height) - 7rem);
+    --photo: min(38vw, 176px, 100svh - var(--bar-height) - 7rem);
     grid-template-columns: minmax(0, 36rem);
-    gap: 1.5rem;
+    gap: 1.25rem;
   }
   figure {
     top: 0;
+  }
+}
+
+/* Cuando las credenciales se apilan, cada sección tiene su propio separador. */
+@container (width < 34rem) {
+  .credentials, .experience {
+    --space: 1.375rem;
+    line-height: 1.5;
+  }
+  .certificates {
+    border-top: 1px solid var(--border);
+    padding-top: var(--space);
+  }
+  h3, .experience h3 {
+    color: var(--link);
+    font-size: 0.75rem;
+    margin-bottom: 0.875rem;
+  }
+  .profile img {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+  .profile strong, .experience a {
+    font-size: 1.125rem;
+  }
+  .school p, ul {
+    font-size: 0.9375rem;
+  }
+  .detail, .experience p, ul {
+    margin-top: 0.75rem;
+  }
+  .experience {
+    display: grid;
+    justify-items: center;
+    gap: 0;
+    font-size: 1rem;
+  }
+  ul {
+    display: grid;
   }
 }

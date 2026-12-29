@@ -40,6 +40,10 @@ app-project-card {
 .entering .content {
   opacity: var(--entry);
 }
+/* El 71 % cubre la diagonal de la ficha. Cerrar el círculo detrás del retrato. */
+.leaving .content {
+  clip-path: circle(calc(71% * var(--entry)));
+}
 .selector {
   grid-area: selector;
   display: grid;

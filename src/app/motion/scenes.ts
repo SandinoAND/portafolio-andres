@@ -23,9 +23,18 @@ export interface MotionTarget {
   };
 }
 
-/** La sección final aporta la referencia de scroll y el contorno del retrato. */
+/** Sobre mí aporta la referencia de scroll y el contorno del retrato. */
 export interface MotionDestination {
-  motionDestination(): { about: HTMLElement; portrait: HTMLElement };
+  motionDestination(): {
+    profile: HTMLElement;
+    parts: HTMLElement[];
+    about: HTMLElement;
+    portrait: HTMLElement;
+  };
+}
+
+export interface MotionFooter {
+  motionFooter(): { copy: HTMLElement; footer: HTMLElement; mark: HTMLElement; parts: HTMLElement[] };
 }
 
 // Interpolación lineal compartida por ambos tramos, sin reloj adicional.
@@ -33,21 +42,42 @@ function fade(progress: number, start: number, end: number) {
   return Math.max(0, Math.min(1, (progress - start) / (end - start)));
 }
 
-/** Suaviza la llegada antes de alcanzar la barra. El recorrido ocupa una
- * fracción del espacio bajo la barra (0 a 1), menor en móvil por la foto superior.
+/** Entrada de cada bloque en orden de lectura, medida en alturas útiles.
+ * En móvil, esperar a que el bloque se acerque a la ventana aunque el
+ * retrato ya haya llegado. El índice empieza en cero para la biografía.
+ */
+export function profileProgress(progress: number, index: number, top: number) {
+  const start = Math.max(0.28 + index * 0.22, top - 0.06);
+  const t = fade(progress, start, start + 0.28);
+  return t * t * (3 - 2 * t);
+}
+
+/** Escalona los cuatro bloques de Contacto en alturas útiles. La entrada
+ * termina al llegar al ancla, incluso si el monograma queda más abajo. */
+export function contactCopyProgress(progress: number, index: number, top: number) {
+  const start = Math.min(0.76, Math.max(0.15 + index * 0.18, top - 0.05));
+  const t = fade(progress, start, start + 0.24);
+  return t * t * (3 - 2 * t);
+}
+
+/** El marco se cierra antes en móvil. La foto y las estelas siguen creciendo
+ * hasta que Sobre mí alcanza la barra (progreso de 0 a 1).
  */
 export function portraitProgress(progress: number, columns: boolean) {
   const travel = columns ? 0.98 : 0.76;
   const t = fade(progress, 0, travel);
-  // Fracción del tramo (0 a 1) reservada para viajar al centro del retrato.
-  // A partir de aquí el recorte y los radios crecen con el mismo progreso.
-  const arrival = 0.5;
-  const move = fade(t, 0, arrival);
-  const reveal = fade(t, arrival, 1);
+  // Fracciones del recorrido (0 a 1). Cruzar las imágenes mientras el marco
+  // se redondea y mantener el retrato visible antes de terminar el viaje.
+  const move = fade(t, 0, 0.5);
+  const cross = fade(t, 0.19, 0.36);
+  // La primera parte hace reconocible la cara al desaparecer la ficha.
+  // Reservar el 56 % del diámetro para acompañar el scroll hasta el ancla.
+  const reveal = fade(t, 0.14, 0.39);
+  const growth = fade(progress, 0.26 * travel, 1);
   return {
     circle: move * move * (3 - 2 * move),
-    card: 1 - fade(move, 0.05, 0.83),
-    photo: reveal * reveal * (3 - 2 * reveal),
+    card: 1 - cross * cross * (3 - 2 * cross),
+    photo: 0.44 * reveal * reveal * (3 - 2 * reveal) + 0.56 * growth,
   };
 }
 

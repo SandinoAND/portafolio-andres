@@ -7,7 +7,16 @@ const es = {
   featured: 'Proyectos destacados',
   about: 'Sobre mí',
   contact: 'Contacto',
-  download: 'Descargar hoja de vida',
+  contactTitle: 'Hablemos',
+  copyEmail: 'Copiar correo',
+  copied: 'Correo copiado',
+  copyError: 'Selecciona el correo para copiarlo manualmente',
+  contactIntro: '¿Tienes una oportunidad para mí o un proyecto en mente? Escríbeme :)',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  whatsapp: 'WhatsApp',
+  download: 'Descargar CV',
   connect: 'Conectar',
   contribution: 'Mi aporte',
   technologies: 'Tecnologías',
@@ -43,8 +52,6 @@ const es = {
   dark: 'Activar modo oscuro',
   light: 'Activar modo claro',
   role: 'Ingeniero de sistemas',
-  intro: 'Texto pendiente de actualizar',
-  back: 'Volver al inicio',
 };
 
 const en: typeof es = {
@@ -56,7 +63,16 @@ const en: typeof es = {
   featured: 'Featured projects',
   about: 'About me',
   contact: 'Contact',
-  download: 'Download résumé',
+  contactTitle: 'Let’s talk',
+  copyEmail: 'Copy email',
+  copied: 'Email copied',
+  copyError: 'Select the email to copy it manually',
+  contactIntro: 'Have an opportunity for me or a project in mind? Get in touch :)',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  github: 'GitHub',
+  whatsapp: 'WhatsApp',
+  download: 'Download CV',
   connect: 'Connect',
   contribution: 'My contribution',
   technologies: 'Technologies',
@@ -92,8 +108,6 @@ const en: typeof es = {
   dark: 'Switch to dark mode',
   light: 'Switch to light mode',
   role: 'Systems engineer',
-  intro: 'Text pending update',
-  back: 'Back to top',
 };
 
 /** Textos de la interfaz con las mismas claves en ambos idiomas. */

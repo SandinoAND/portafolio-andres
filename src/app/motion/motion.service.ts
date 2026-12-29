@@ -4,10 +4,14 @@ import { Preferences } from '../preferences';
 import { alignOnEntry, menuInset } from './alignment';
 import { neuralMesh } from './neural';
 import { framePoints, portraitFold } from './geometry';
+import { bindContact, contactScrollProgress } from './contact-route';
 import { createTrails } from './trails';
 import {
   clearancePower,
+  contactCopyProgress,
+  type MotionFooter,
   portraitProgress,
+  profileProgress,
   type MotionDestination,
   rowOffset,
   sceneProgress,
@@ -16,7 +20,7 @@ import {
   type MotionLayer,
 } from './scenes';
 
-/** Coordina la geometría del lienzo, las preferencias y el recorrido entre las tres secciones. */
+/** Coordina la geometría del lienzo, las preferencias y el recorrido entre las secciones. */
 @Injectable({ providedIn: 'root' })
 export class MotionService {
   private readonly preferences = inject(Preferences);
@@ -39,7 +43,8 @@ export class MotionService {
       setEntryProgress,
       bindFrame,
     }: ReturnType<MotionTarget['motionTarget']>,
-    { about, portrait }: ReturnType<MotionDestination['motionDestination']>,
+    { about, portrait, profile, parts }: ReturnType<MotionDestination['motionDestination']>,
+    { footer, mark, copy, parts: contactParts }: ReturnType<MotionFooter['motionFooter']>,
     { layer, frame }: MotionLayer,
   ) {
     const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
@@ -51,12 +56,16 @@ export class MotionService {
     let start: DOMRect;
     let end: DOMRect;
     let destination: DOMRect;
-    let lift = 0;
+    let contact: ReturnType<typeof bindContact> | undefined;
+    let contactProgress: (y: number) => number = () => 0;
     let available = 0;
     let panelBottom = 0;
     let lead = 0;
     const margin = 8; // Margen vertical en px para el brillo de las puntas.
-    let portraitScroll: ReturnType<typeof onScroll> | undefined;
+    let portraitStart = 0;
+    let partTops: number[] = [];
+    let contactTops: number[] = [];
+    let footerStart = 0;
     const buttons = Array.from(actions.children);
     let maxClearance = 0;
     let maxMove = 0;
@@ -84,23 +93,50 @@ export class MotionService {
       // de Sobre mí. Medir desde ahí evita incorporar el scroll actual.
       const photo = portrait.getBoundingClientRect();
       const holdHeight = frame.offsetParent!.getBoundingClientRect().height;
+      const aboutTop = about.getBoundingClientRect().top;
+      const foot = footer.getBoundingClientRect();
+      const copyTop = copy.getBoundingClientRect().top;
+      portraitStart = scrollY + aboutTop - window.innerHeight;
+      footerStart = scrollY + foot.top - window.innerHeight;
       destination = new DOMRect(
         photo.left - end.left,
-        holdHeight + photo.top - about.getBoundingClientRect().top - top,
+        holdHeight + photo.top - aboutTop - top,
         photo.width,
         photo.height,
       );
-      // Adelantar el centro hasta un 34 % de la altura útil para que el
-      // primer anillo sea visible incluso antes del encuadre automático.
+      if (motion.matches && mark.classList.contains('animated')) {
+        const logo = mark.querySelector('svg')!.getBoundingClientRect();
+        // Conservar el ancla si AS cabe. Si queda recortado, aprovechar el
+        // scroll restante del pie para que se vea el encendido completo.
+        const insetTop = menuInset();
+        const contactEnd =
+          logo.bottom - foot.top + insetTop > window.innerHeight
+            ? window.innerHeight - foot.height
+            : insetTop;
+        contactProgress = contactScrollProgress(
+          scrollY + aboutTop - insetTop,
+          scrollY + foot.top - contactEnd,
+          logo.top - aboutTop + logo.height * 0.75 - window.innerHeight,
+        );
+        contact = bindContact({
+          photo,
+          logo,
+          columns: columns.matches,
+          profileBottom: profile.getBoundingClientRect().bottom,
+          copyTop,
+          left: parent.left,
+          right: parent.right,
+        });
+      }
       available = window.innerHeight - menuInset();
+      // offsetTop ignora la traslación de entrada y se mide respecto a .profile.
+      const profileTop = profile.getBoundingClientRect().top - aboutTop;
+      partTops = parts.map((part) => (profileTop + part.offsetTop) / available);
+      contactTops = contactParts.map((part) => (copyTop - foot.top + part.offsetTop) / available);
       panelBottom = holdHeight - top;
       // Si la ficha es alta, empezar a recogerla cuando alcance la barra.
       // Así no salta de tamaño al entrar Sobre mí en la ventana.
       lead = Math.max(0, panelBottom - available + margin);
-      lift = Math.min(
-        available * 0.34,
-        photo.top - about.getBoundingClientRect().top + photo.height / 2,
-      );
       maxClearance = columns.matches ? Math.max(0, start.right - end.right) : 0;
       maxMove = Math.min(maxClearance, Math.max(0, start.left - textEdge));
       const rects = buttons.map((button) => button.getBoundingClientRect());
@@ -115,8 +151,8 @@ export class MotionService {
       frame.style.width = `${end.width}px`;
       frame.style.height = `${end.height}px`;
       render?.();
-      scroll?.refresh();
-      portraitScroll?.refresh();
+      // ResizeObserver puede dispararse antes de que Anime.js asigne el destino inicial.
+      if (scroll?.target) scroll.refresh();
     };
 
     const update = () => {
@@ -130,7 +166,7 @@ export class MotionService {
       section.classList.add('entering');
       track.classList.add('moving');
       setEntryProgress(0);
-      const state = { progress: 0, exit: 0 };
+      const state = { progress: 0, exit: 0, contact: 0 };
       const trails = createTrails(
         frame.querySelector('canvas')!,
         !!this.mesh,
@@ -140,6 +176,7 @@ export class MotionService {
       if (trails) {
         frame.classList.add('drawing');
         portrait.classList.add('animated');
+        mark.classList.add('animated');
       }
 
       // Durante la selección, el rectángulo se expresa en píxeles relativos al panel.
@@ -159,7 +196,37 @@ export class MotionService {
         trails?.follow(lines);
       });
 
+      const amounts = new Map<HTMLElement, number>();
+      const revealParts = (
+        blocks: HTMLElement[],
+        tops: number[],
+        start: number,
+        progressAt: typeof profileProgress,
+      ) => {
+        const progress = (scrollY - start) / available;
+        blocks.forEach((part, index) => {
+          const amount = progressAt(progress, index, tops[index]);
+          if (amounts.get(part) === amount) return;
+          amounts.set(part, amount);
+          part.style.setProperty('--reveal', String(amount));
+          part.style.pointerEvents = amount === 0 ? 'none' : '';
+        });
+      };
+      const syncCopy = () => {
+        revealParts(parts, partTops, portraitStart, profileProgress);
+        revealParts(contactParts, contactTops, footerStart, contactCopyProgress);
+      };
+      // Durante el encuadre con rueda, compensar el scroll en el mismo evento.
+      // Un fotograma de retraso desplazaría tanto la foto como sus anillos.
+      const exitProgress = () =>
+        Math.max(0, Math.min(1, (scrollY - portraitStart + lead) / (available + lead)));
+      const syncSections = () => {
+        if (state.exit !== exitProgress() || state.contact !== contactProgress(scrollY)) render?.();
+        else if (state.exit === 1) syncCopy();
+      };
       render = () => {
+        state.exit = exitProgress();
+        state.contact = contactProgress(scrollY);
         const p = state.exit > 0 ? 1 : state.progress;
         const distance = state.exit * (available + lead) - lead;
         const { circle, card, photo } = portraitProgress(distance / available, columns.matches);
@@ -190,28 +257,44 @@ export class MotionService {
           trails?.follow();
           frame.style.opacity = '1';
         }
-        trails?.update(w, h, t, circle, photo);
+
         const frameX = x + destination.x * reach;
         // Expresar la ventana útil en coordenadas del marco. El menú y
         // el borde inferior dejan 8 px de margen para las puntas luminosas.
         const bottom = panelBottom + distance;
-        const targetY = destination.y * circle - lift * circle * (1 - photo);
+        // Centrar el marco bajo el menú mientras encoge. El avance cuadrático
+        // deja la subida hacia la cabecera móvil para el final del recorrido.
+        const centered = bottom - (available + h) / 2;
+        const resting = destination.y + distance - available;
+        const settle = (Math.max(0, distance) / available) ** 2;
+        const initial = panelBottom - (available + height) / 2;
+        const targetY =
+          distance <= 0 ? 0 : centered - initial * (1 - circle) + (resting - centered) * settle;
         const frameY =
           state.exit > 0
             ? Math.max(bottom - available + margin, Math.min(targetY, bottom - h - margin))
             : y;
-        const offset = frameY - destination.y * circle;
-        frame.style.transform = `translate(${frameX}px, ${frameY}px)`;
-        frame.style.width = `${w}px`;
-        frame.style.height = `${h}px`;
+        if (contact && trails && state.contact > 0 && photo === 1) {
+          const box = trails.toContact(contact, state.contact);
+          mark.style.setProperty('--charge', String(box.charge));
+          frame.style.transform = `translate(${destination.x + box.x}px, ${destination.y + box.y}px)`;
+          frame.style.width = `${box.width}px`;
+          frame.style.height = `${box.height}px`;
+        } else {
+          mark.style.removeProperty('--charge');
+          trails?.update(w, h, t, circle, photo);
+          frame.style.transform = `translate(${frameX}px, ${frameY}px)`;
+          frame.style.width = `${w}px`;
+          frame.style.height = `${h}px`;
+        }
         // El contenido entra dentro del mismo contorno y queda a escala real al terminar.
         section.style.setProperty('--entry', String(entry * card));
-        // El radio se mide desde el centro de la foto. El borde interior del
-        // lienzo deja libre el mismo espacio que en el círculo terminado.
-        portrait.style.setProperty('--photo-offset', `${offset}px`);
-        portrait.style.setProperty('--photo-radius', `${50 * photo}%`);
-        // Recuperar pronto el brillo sin cambiar el radio ni el ritmo del recorte.
-        portrait.style.setProperty('--photo-brightness', String(1 - (1 - photo) ** 3));
+        // La foto viaja con el centro del marco incluso antes de que sea circular.
+        const dx = frameX - destination.x + (w - destination.width) / 2;
+        const dy = frameY - destination.y + (h - destination.height) / 2;
+        portrait.style.setProperty('--photo-offset', photo ? `${dx}px ${dy}px` : '0px 0px');
+        portrait.style.setProperty('--photo-scale', String(photo));
+        syncCopy();
         // Evitar que el teclado alcance enlaces de la ficha ya invisible.
         stage.inert = card === 0;
         // En móvil la fila sigue el borde superior una vez formado el marco.
@@ -243,19 +326,7 @@ export class MotionService {
         autoplay: scroll,
         onRender: render,
       });
-      // El borde superior de Sobre mí recorre la ventana sin capturar gestos.
-      portraitScroll = onScroll({
-        target: about,
-        enter: () => `${window.innerHeight + lead}px start`,
-        leave: () => `${menuInset()}px start`,
-        sync: true,
-      });
-      const exitAnimation = animate(state, {
-        exit: [0, 1],
-        ease: 'linear',
-        autoplay: portraitScroll,
-        onRender: render,
-      });
+      window.addEventListener('scroll', syncSections, { passive: true });
       // Pausar los bucles cuando el marco deja de estar visible.
       const visibility = window.IntersectionObserver
         ? new IntersectionObserver(([entry]) => {
@@ -270,14 +341,18 @@ export class MotionService {
         frame.classList.remove('drawing');
         background?.style.removeProperty('opacity');
         render = undefined;
+        contact = undefined;
+        mark.classList.remove('animated');
+        mark.style.removeProperty('--charge');
         portrait.classList.remove('animated');
         portrait.style.removeProperty('--photo-offset');
-        portrait.style.removeProperty('--photo-radius');
-        portrait.style.removeProperty('--photo-brightness');
+        portrait.style.removeProperty('--photo-scale');
+        for (const part of [...parts, ...contactParts]) {
+          part.style.removeProperty('--reveal');
+          part.style.removeProperty('pointer-events');
+        }
         stage.inert = false;
-        portraitScroll?.revert();
-        portraitScroll = undefined;
-        exitAnimation.revert();
+        window.removeEventListener('scroll', syncSections);
         scroll?.revert();
         scroll = undefined;
         animation.revert();
@@ -296,7 +371,20 @@ export class MotionService {
     const disconnectAlignment = alignOnEntry(section, about, motion);
     motion.addEventListener('change', update);
     const resize = new ResizeObserver(measure);
-    for (const box of [track, origin, actions, ...buttons, stage, section, about, portrait])
+    for (const box of [
+      track,
+      origin,
+      actions,
+      ...buttons,
+      stage,
+      section,
+      about,
+      portrait,
+      profile,
+      footer,
+      mark,
+      copy,
+    ])
       resize.observe(box);
     return () => {
       disconnectAlignment();

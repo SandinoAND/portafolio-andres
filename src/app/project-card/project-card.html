@@ -1,11 +1,10 @@
 @let item = project();
-@let linkTarget = item.demo ? '_blank' : null;
 <ng-template #projectLinks>
   @if (item.github) {
-    <a [href]="item.github" [attr.target]="linkTarget" rel="noopener">GitHub ↗</a>
+    <a [href]="item.github" target="_blank" rel="noopener">GitHub ↗</a>
   }
   @if (item.deployment) {
-    <a [href]="item.deployment" [attr.target]="linkTarget" rel="noopener">{{ text().preview }} ↗</a>
+    <a [href]="item.deployment" target="_blank" rel="noopener">{{ text().preview }} ↗</a>
   }
 </ng-template>
 <div

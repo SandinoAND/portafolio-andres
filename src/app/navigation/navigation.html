@@ -1,23 +1,31 @@
 <header>
-  <a href="#inicio" class="brand" aria-label="Andrés Sandino">
+  <a href="{{ query }}#inicio" class="brand" aria-label="Andrés Sandino">
     <svg viewBox="0 0 45 36" aria-hidden="true">
       <use href="monogram.svg#as" />
     </svg>
   </a>
   <div class="bar">
     <nav #menu class="translation" [attr.aria-label]="text().nav">
-      <a href="#inicio" [attr.aria-current]="active() === '#inicio' ? 'location' : null">{{
-        text().home
-      }}</a>
-      <a href="#proyectos" [attr.aria-current]="active() === '#proyectos' ? 'location' : null">{{
-        text().projects
-      }}</a>
-      <a href="#sobre-mi" [attr.aria-current]="active() === '#sobre-mi' ? 'location' : null">{{
-        text().about
-      }}</a>
-      <a href="#contacto" [attr.aria-current]="active() === '#contacto' ? 'location' : null">{{
-        text().contact
-      }}</a>
+      <a
+        href="{{ query }}#inicio"
+        [attr.aria-current]="active() === '#inicio' ? 'location' : null"
+        >{{ text().home }}</a
+      >
+      <a
+        href="{{ query }}#proyectos"
+        [attr.aria-current]="active() === '#proyectos' ? 'location' : null"
+        >{{ text().projects }}</a
+      >
+      <a
+        href="{{ query }}#sobre-mi"
+        [attr.aria-current]="active() === '#sobre-mi' ? 'location' : null"
+        >{{ text().about }}</a
+      >
+      <a
+        href="{{ query }}#contacto"
+        [attr.aria-current]="active() === '#contacto' ? 'location' : null"
+        >{{ text().contact }}</a
+      >
       <span class="orbit" aria-hidden="true"></span>
     </nav>
   </div>

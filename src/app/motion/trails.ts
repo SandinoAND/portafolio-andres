@@ -1,3 +1,4 @@
+import type { bindContact } from './contact-route';
 import type { FrameTrail } from './scenes';
 import { framePoints } from './geometry';
 
@@ -53,7 +54,20 @@ function sample(points: number[]) {
       distance[n] = distance[n - 1] + Math.hypot(x[n] - x[n - 1], y[n] - y[n - 1]);
     }
   }
-  const route = { x, y, distance, length: distance[n], cursor: 1, head: 0, px: 0, py: 0 };
+  return sampledRoute(x, y, distance);
+}
+
+function sampledRoute(x: Float32Array, y: Float32Array, distance: Float32Array) {
+  const route = {
+    x,
+    y,
+    distance,
+    length: distance[distance.length - 1],
+    cursor: 1,
+    head: 0,
+    px: 0,
+    py: 0,
+  };
   const boundaries = Array.from({ length: divisions }, (_, i) => {
     locate(route, i / divisions);
     return { x: route.px, y: route.py, cursor: route.cursor };
@@ -114,10 +128,23 @@ export function createTrails(
   let inView = false;
   let last = 0;
   let request = 0;
+  let travel = 0;
+  let contact: ReturnType<typeof bindContact> | undefined;
+  let bounds = { x: 0, y: 0, width: 0, height: 0, charge: 0 };
   let dayAccent = '';
   const update = (w: number, h: number, t: number, circle = 0, photo = 0) => {
-    if (w === width && h === height && progress === t && roundness === circle && reveal === photo)
+    if (
+      !contact &&
+      w === width &&
+      h === height &&
+      progress === t &&
+      roundness === circle &&
+      reveal === photo
+    )
       return;
+    const returning = !!contact;
+    contact = undefined;
+    travel = 0;
     reveal = photo;
     // Las ramas se separan al dejar la tarjeta y se funden con los tres
     // anillos durante el último tercio del desvelado. Sin reiniciar el reloj.
@@ -130,12 +157,51 @@ export function createTrails(
     routes = Array.from({ length: extraOpacity > 0 && (!neural || circle > 0) ? 10 : 3 }, (_, i) =>
       sample(framePoints(i, t, neural, width, height, roundness, reveal)),
     );
+    if (returning) repaint();
   };
+
+  const phaseAt = (i: number) => phaseOffset + i / 3 - (elapsed * 1000) / lapMs;
+
+  // El mismo lienzo acompaña el tramo visible. Acotar el bitmap a las líneas
+  // evita reservar dos pantallas de píxeles cuando ya se ha formado AS.
+  const toContact = (path: ReturnType<typeof bindContact>, p: number) => {
+    if (path === contact && p === travel) return bounds;
+    contact = path;
+    travel = p;
+    progress = reveal = roundness = 1;
+    extraOpacity = 0;
+    const samples = path.lines.map((line, i) => line(p, p === 1 ? 0 : phaseAt(i)));
+    const x = Math.floor(Math.min(...samples.map((line) => Math.min(...line.x))));
+    const y = Math.floor(Math.min(...samples.map((line) => Math.min(...line.y))));
+    width = Math.ceil(Math.max(...samples.map((line) => Math.max(...line.x)))) - x;
+    height = Math.ceil(Math.max(...samples.map((line) => Math.max(...line.y)))) - y;
+    const charge = samples.reduce((sum, line) => sum + line.charge, 0) / samples.length;
+    bounds = { x, y, width, height, charge };
+    routes = samples.map((line) => {
+      const distance = new Float32Array(line.x.length);
+      for (let j = 0; j < distance.length; j++) {
+        line.x[j] -= x;
+        line.y[j] -= y;
+        distance[j] = j;
+      }
+      return sampledRoute(line.x, line.y, distance);
+    });
+    // Actualizar antes de que el navegador estire el bitmap del cuadro anterior.
+    repaint();
+    return bounds;
+  };
+
+  function repaint() {
+    if (request) cancelAnimationFrame(request);
+    last = 0;
+    paint(performance.now());
+  }
 
   function paint(time: number) {
     request = 0;
     if (!ctx) return;
-    if (last) elapsed += Math.min(100, time - last) / 1000;
+    const moving = travel > 0 && travel < 1;
+    if (last && !moving) elapsed += Math.min(100, time - last) / 1000;
     last = time;
     const ratio = Math.min(devicePixelRatio, 2);
     // Reservar un margen para el halo y evitar recortar las puntas.
@@ -148,7 +214,8 @@ export function createTrails(
     const night = dark();
     // Pulso de 4 s, hasta un 12 % de grosor adicional al cerrar el círculo.
     const pulse = 0.06 * (1 - Math.cos((elapsed * Math.PI) / 2)) * reveal ** 8;
-    const weight = Math.min(1, width / 350 + 0.18) * (1 + pulse);
+    const size = contact ? contact.size + (contact.targetSize - contact.size) * travel : width;
+    const weight = Math.min(1, size / 350 + 0.18) * (1 + pulse);
     // La figura hereda --accent. Leerlo una sola vez al entrar en modo día.
     if (!night && !dayAccent) dayAccent = getComputedStyle(canvas).color;
 
@@ -157,9 +224,7 @@ export function createTrails(
     routes.forEach((route, i) => {
       const phase =
         arriving?.[i]?.phase ??
-        (i < 3
-          ? phaseOffset + i / 3 - (elapsed * 1000) / lapMs
-          : i * 0.382 - elapsed / (9 + i * 0.37));
+        (i < 3 ? (moving ? 0 : phaseAt(i)) : i * 0.382 - elapsed / (9 + i * 0.37));
       route.head = phase - Math.floor(phase);
       const span = arriving?.[i]?.span;
       route.lastBand = Infinity;
@@ -266,7 +331,7 @@ export function createTrails(
         ctx.restore();
       }
     }
-    if (inView && !arriving) request = requestAnimationFrame(paint);
+    if (inView && !arriving && (!moving || circle)) request = requestAnimationFrame(paint);
   }
   const visible = (show: boolean) => {
     inView = show;
@@ -291,5 +356,5 @@ export function createTrails(
     }
   };
   visible(true);
-  return { update, visible, follow };
+  return { update, visible, follow, toContact };
 }
