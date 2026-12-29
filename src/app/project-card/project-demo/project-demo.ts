@@ -71,8 +71,9 @@ export class ProjectDemo {
     update: (entry: IntersectionObserverEntry) => void,
   ) {
     if (!window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      update(entry);
+    const observer = new IntersectionObserver((entries) => {
+      // Al invertir el scroll pueden llegar varios cruces del umbral juntos.
+      update(entries[entries.length - 1]);
       this.sync();
     }, options);
     observer.observe(this.host);

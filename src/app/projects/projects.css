@@ -84,7 +84,7 @@ app-project-card {
 .route .core {
   fill: light-dark(var(--accent), #e2f3ff);
 }
-@media (min-width: 46.01rem) {
+@media (min-width: 46.01rem) and (height > 30rem) {
   .layout {
     grid-template-rows: max(23.5rem, calc(100svh - var(--bar-height) - 2 * var(--space)));
   }
@@ -98,7 +98,7 @@ app-project-card {
     --space: 1.25rem;
   }
 }
-@media (max-width: 46rem) {
+@media (max-width: 46rem) and ((width < 34rem) or (height > 30rem)) {
   .portfolio-section {
     padding: 1.5rem;
   }
@@ -132,7 +132,7 @@ app-project-card {
 }
 
 /* Reservar más altura para el resumen en teléfonos de pantalla corta. */
-@media (max-width: 46rem) and (max-height: 43rem) {
+@media (max-width: 46rem) and (max-height: 43rem) and ((width < 34rem) or (height > 30rem)) {
   .portfolio-section:has(app-more-projects) {
     padding-block: 1.2rem;
   }
@@ -140,5 +140,26 @@ app-project-card {
     --thumb-height: clamp(4.25rem, 12svh, 6rem);
     --mobile-panel-height: calc(100svh - var(--bar-height) - var(--thumb-height) - 4.2rem);
     gap: 1.8rem;
+  }
+}
+
+/* Mantener las cuatro miniaturas y el marco dentro de la pantalla apaisada. */
+@media (min-width: 34rem) and (max-height: 30rem) {
+  .portfolio-section {
+    --space: 1.25rem;
+    padding-inline: 1.5rem;
+  }
+  .layout {
+    --mobile-panel-height: max(13rem, 100svh - var(--bar-height) - 2 * var(--space));
+    grid-template-rows: var(--mobile-panel-height);
+    grid-template-columns: minmax(0, 1fr) clamp(7rem, 17vw, 10rem);
+    gap: 2rem;
+  }
+  .selector {
+    gap: 0.75rem;
+  }
+  .demo-thumbnail .label {
+    font-size: 0.8rem;
+    padding: 0.8rem 0.1rem 0.3rem;
   }
 }

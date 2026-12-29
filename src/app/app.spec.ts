@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { App } from './app';
 import { contact } from './portfolio';
+import { ProjectDemo } from './project-card/project-demo/project-demo';
+import { Projects } from './projects/projects';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -63,6 +66,23 @@ describe('App', () => {
     expect(instagram?.getAttribute('href')).toBe(contact.instagram || null);
   });
 
+  it('desactiva la demo al ocultar la ficha y reutiliza el video al regresar', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const projects = fixture.debugElement.query(By.directive(Projects)).injector.get(Projects);
+    const demo = fixture.debugElement.query(By.directive(ProjectDemo)).injector.get(ProjectDemo);
+    const video = fixture.nativeElement.querySelector('video');
+    const { setDemoState } = projects.motionTarget();
+    for (const visible of [true, false, true]) {
+      // La entrada sigue completa durante todo el viaje al retrato y de vuelta.
+      setDemoState(1, visible);
+      fixture.detectChanges();
+      expect(demo.active()).toBe(visible);
+      expect(demo.warm()).toBe(visible);
+      expect(fixture.nativeElement.querySelector('video')).toBe(video);
+    }
+  });
+
   it('conserva el orden del selector y resume las tecnologías sin duplicados', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -71,6 +91,14 @@ describe('App', () => {
       Array.from(page.querySelectorAll('.selector .label'), (el) => el.textContent.trim());
     const buttons = page.querySelectorAll<HTMLButtonElement>('.selector button');
     expect(names()).toEqual(['SANA', 'Room Mind', 'SmartRoom', 'Más proyectos']);
+    const covers = Array.from(page.querySelectorAll('.covers img'), (img) =>
+      img.getAttribute('src'),
+    );
+    expect(covers).toEqual([
+      'projects/portafolio-mini.webp',
+      'projects/redes-mini.webp',
+      'projects/rotacion-mini.webp',
+    ]);
     expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
     expect(page.querySelector('.stack')).toBeNull();
     expect(page.querySelector('#project-panel a')?.getAttribute('href')).toBe(
@@ -164,7 +192,10 @@ describe('App', () => {
     await fixture.whenStable();
     expect(page.querySelector('.tutorial')).toBeNull();
     expect(page.querySelector('.expanded a[href*="github.com"]')).toBeTruthy();
-    expect(page.querySelector('.expanded a[href$=".png"]')).toBeNull();
+    expect(page.querySelector('.expanded .capture')?.getAttribute('src')).toBe(
+      'projects/portafolio.webp',
+    );
+    expect(page.querySelector('.expanded a[href$=".webp"]')).toBeNull();
     expect(page.querySelector('.expanded .summary')?.textContent).toContain('Anime.js');
     expect(page.querySelectorAll('.secondary .badge')).toHaveLength(4);
     expect(page.querySelectorAll('.secondary .badge img')).toHaveLength(4);
@@ -191,7 +222,7 @@ describe('App', () => {
     rows[2].click();
     await fixture.whenStable();
     expect(page.querySelectorAll('.expanded .badge img')).toHaveLength(9);
-    expect(page.querySelector('.expanded a[href$=".png"]')).toBeNull();
+    expect(page.querySelector('.expanded a[href$=".webp"]')).toBeNull();
     expect(page.querySelector('.tutorial')).toBeNull();
     buttons[0].click();
     await fixture.whenStable();
@@ -209,6 +240,10 @@ describe('App', () => {
     page.querySelector('button')?.click();
     await fixture.whenStable();
     expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toBe('Andrés Sandino | Software Developer');
+    expect(document.querySelector('meta[name="description"]')?.getAttribute('content')).toContain(
+      'Systems Engineering student',
+    );
     expect(page.querySelector('nav a')?.textContent).toBe('Home');
     expect(page.querySelector('h2')?.textContent).toBe('Featured projects');
     expect(page.querySelector('#project-panel .description')?.textContent).toContain('web portal');

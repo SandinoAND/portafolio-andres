@@ -2,8 +2,22 @@
 
 [projects.html](projects.html) monta los botones en orden de lectura, el único
 panel activo y la cuarta tarjeta con los secundarios y el resumen. [projects.css](projects.css)
-sitúa el selector a la derecha o arriba hasta 46rem. Los botones nativos admiten
+sitúa el selector a la derecha o arriba hasta 46rem, salvo en horizontal. Los botones nativos admiten
 Tab, Enter y Espacio. La etiqueta resaltada y aria-pressed identifican la selección.
+
+## Teléfonos en horizontal
+
+Desde 34rem de ancho y hasta 30rem de alto, el selector queda a la derecha.
+En [projects.css](projects.css), `--space` reserva espacio para las estelas
+arriba y abajo. Prueba a cambiarlo de 1.25rem a 1.5rem para ver cómo se
+reduce el alto del panel. El recorrido se calcula con las posiciones de los botones.
+
+[project-card.css](../project-card/project-card.css) compacta el texto sobre el video.
+Si la ficha mide menos de 36rem de ancho, las tecnologías se consultan desde
+«Ver todas». En «Más proyectos» se puede desplazar el contenido dentro del marco.
+Prueba a 667 × 375 y 844 × 390, cambia entre las tres demos, abre el panel
+de tecnologías, ciérralo con Escape y abre una captura de la galería.
+Al volver a vertical, comprueba que las miniaturas se sitúen arriba.
 
 ## Pausa al entrar
 
@@ -90,6 +104,11 @@ Enter y Espacio para alternar tarjetas. Cambia de panel y vuelve para verlas cer
 `featured: true` muestra una etiqueta en la ficha. Los SVG de todas las
 tarjetas están en `public/projects/logos`.
 
+El selector de Más proyectos usa `thumbnail` (WebP de 360 px de alto).
+Al abrir la galería se cargan las capturas `screenshot` en WebP sin pérdida
+a resolución original. La galería y el detalle comparten el mismo archivo
+para conservar el encuadre durante la transición y evitar una descarga al ampliar.
+
 Cada demo define MP4, portada WebP y dimensiones. La miniatura solo carga la
 portada. En contenedores de hasta 32rem, `mobilePosition` ajusta el encuadre
 del reproductor y su portada. Compara el 39% de Room Mind con el 55% de SANA.
@@ -118,6 +137,16 @@ volver a pulsar «Ver todas», al pulsar fuera o al desplazar la página.
 Al desplazar la página, el panel conserva su posición durante el fundido de
 cierre. La ficha conserva su altura al abrirlo. `--panel-motion` ajusta
 la duración de la transición y el panel usa el tema activo del portafolio.
+
+En móvil, el ancho del panel depende de la ventana. El servicio de movimiento
+mantiene la ficha a escala completa hasta que entra Sobre mí. Si Tab lleva
+«Ver todas» fuera de la zona visible, alinea el final de la ficha con el pie
+de la ventana. Para probarlo, usa 320 × 568 y 390 × 844, entra en Proyectos
+desde el menú y recorre SANA con Tab. Comprueba que se ve el foco, pulsa
+Enter y verifica que Escape lo devuelve al botón. Repite con un toque tras
+desplazarte 480 px y 240 px respectivamente desde el ancla. El título del
+panel y «Cerrar» deben caber incluso si la ficha empieza a encogerse.
+
 Los demás símbolos proceden de [Simple Icons](https://simpleicons.org/) y
 [Wompi](https://wompi.co/es/co/desarrolladores/recursos-graficos).
 
@@ -125,8 +154,17 @@ Los demás símbolos proceden de [Simple Icons](https://simpleicons.org/) y
 cuando la demo se acerca a la ventana después del 72 % de la transición.
 El margen de carga es de 160 px bajo la ventana y se puede ajustar en
 `nearObserver`. La reproducción requiere que la entrada alcance el 95 %,
-que la demo se vea debajo de la barra y que la pestaña esté visible. Con movimiento
+que la demo se vea debajo de la barra y que la pestaña esté visible. Al cerrar
+el marco sobre el retrato, `setDemoState` pausa el video aunque su rectángulo
+siga en pantalla. Al volver a Proyectos continúa desde el mismo instante
+si sigue seleccionada la misma ficha. Con movimiento
 reducido o si el navegador bloquea la reproducción automática, se muestra la portada.
+
+Los videos conservan 1280 × 720 a 60 fps. Para renovar una demo, exporta
+desde la grabación original con H.264, `-preset slow -crf 22 -pix_fmt yuv420p
+-movflags +faststart`. El último parámetro coloca el índice al principio del
+MP4 para facilitar el inicio de la reproducción. Evita recomprimir el archivo
+ya publicado.
 
 ## Verificación
 

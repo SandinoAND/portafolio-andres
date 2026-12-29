@@ -1,5 +1,34 @@
 # PortafolioAndres
 
+## SEO y vista previa al compartir
+
+El HTML inicial incluye el título, la descripción, Open Graph, Twitter Cards y
+el perfil de Andrés en JSON-LD. Al cambiar el idioma, Angular actualiza el
+título y la descripción del navegador. Si editas los textos en español, mantén
+sincronizados [index.html](src/index.html) y [messages.ts](src/app/messages.ts).
+La tarjeta social usa [og-image.jpg](public/og-image.jpg) de 1200 × 630 px.
+
+Para publicar en la raíz del dominio, configura `SITE_URL` con su dirección
+HTTPS definitiva en el entorno de compilación y ejecuta `npm run build`.
+Publica el contenido de `dist/portafolio-andres/browser`.
+
+El paso [postbuild](scripts/seo.mjs) añade la URL canónica y las URL absolutas
+de la página y la imagen social. También genera `sitemap.xml` y lo enlaza desde
+`robots.txt`. Sin `SITE_URL` se omiten esos datos. Ejecutar `ng build` directamente
+omite el paso de npm.
+
+Para comprobarlo en PowerShell con un dominio de prueba, ejecuta en una sesión temporal
+
+```powershell
+$env:SITE_URL = 'https://portfolio.example'
+npm run build
+Get-Content dist/portafolio-andres/browser/robots.txt
+Get-Content dist/portafolio-andres/browser/sitemap.xml
+```
+
+Comprueba en el código fuente del HTML generado que `canonical`, `og:url` y
+`og:image` usan el dominio elegido. Genera una compilación con el dominio real antes de publicar.
+
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.2.
 
 ## Development server

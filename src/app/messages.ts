@@ -1,5 +1,7 @@
 const es = {
-  title: 'Andrés Sandino · Portafolio',
+  title: 'Andrés Sandino | Desarrollador de software',
+  description:
+    'Portafolio de Andrés Sandino, estudiante de Ingeniería de Sistemas. Explora mis proyectos de desarrollo web, automatización y análisis de datos.',
   nav: 'Navegación principal',
   home: 'Inicio',
   projects: 'Proyectos',
@@ -55,7 +57,9 @@ const es = {
 };
 
 const en: typeof es = {
-  title: 'Andrés Sandino · Portfolio',
+  title: 'Andrés Sandino | Software Developer',
+  description:
+    'Portfolio of Andrés Sandino, a Systems Engineering student. Explore my work in web development, automation and data analysis.',
   nav: 'Main navigation',
   home: 'Home',
   projects: 'Projects',

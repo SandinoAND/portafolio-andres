@@ -8,6 +8,7 @@ import {
   Injector,
   signal,
 } from '@angular/core';
+import { Meta } from '@angular/platform-browser';
 import { messages } from './messages';
 
 type Language = keyof typeof messages;
@@ -53,7 +54,9 @@ export class Preferences {
 
   // Las versiones anteriores solo registraban haber visto la galería.
   private readonly hintVersion = '3';
-  private readonly portfolioOpened = signal(read('portfolio.moreProjectsSeen') === this.hintVersion);
+  private readonly portfolioOpened = signal(
+    read('portfolio.moreProjectsSeen') === this.hintVersion,
+  );
   readonly showProjectHint = computed(() => !this.portfolioOpened());
 
   /** Completa la guía solo cuando se abre la ficha del portafolio. */
@@ -83,6 +86,7 @@ export class Preferences {
   };
 
   constructor() {
+    const meta = inject(Meta);
     this.applyTheme();
     if (this.manualTheme !== 'dark' && this.manualTheme !== 'light') {
       this.system?.addEventListener('change', this.followSystem);
@@ -94,6 +98,7 @@ export class Preferences {
     effect(() => {
       document.documentElement.lang = this.language();
       document.title = this.text().title;
+      meta.updateTag({ name: 'description', content: this.text().description });
     });
   }
 

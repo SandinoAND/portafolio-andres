@@ -69,10 +69,10 @@ export class Projects implements MotionTarget {
       section: this.section().nativeElement,
       stage: this.stage().nativeElement,
       content: this.content().nativeElement,
-      setEntryProgress: (progress: number) => {
+      setDemoState: (progress: number, cardVisible: boolean) => {
         // Fracción de la transición (0 a 1) a partir de la cual preparar la demo.
-        this.entryNear.set(progress >= 0.72);
-        this.entryReady.set(progress >= 0.95);
+        this.entryNear.set(cardVisible && progress >= 0.72);
+        this.entryReady.set(cardVisible && progress >= 0.95);
       },
       bindFrame: (draw?: DrawFrame) => {
         this.finish?.();

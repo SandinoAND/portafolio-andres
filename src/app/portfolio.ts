@@ -175,9 +175,14 @@ export const projects: Project[] = [
 ];
 
 /** Proyectos secundarios con evidencia pública o una descripción sin enlaces privados. */
-export const secondaryProjects: (Project & { screenshot: string; alt: LocalizedText })[] = [
+export const secondaryProjects: (Project & {
+  thumbnail: string;
+  screenshot: string;
+  alt: LocalizedText;
+})[] = [
   {
-    screenshot: '/projects/portafolio.png',
+    thumbnail: 'projects/portafolio-mini.webp',
+    screenshot: 'projects/portafolio.webp',
     mobileFocus: '81%',
     alt: {
       es: 'Portada oscura con el nombre de Andrés Sandino y una figura azul de líneas curvas',
@@ -198,7 +203,8 @@ export const secondaryProjects: (Project & { screenshot: string; alt: LocalizedT
     github: 'https://github.com/SandinoAND/portafolio-andres',
   },
   {
-    screenshot: '/projects/redes.png',
+    thumbnail: 'projects/redes-mini.webp',
+    screenshot: 'projects/redes.webp',
     report: '/projects/redes-informe.pdf',
     alt: {
       es: 'Topología de Cisco Packet Tracer con equipos agrupados en gris, rosa y azul',
@@ -222,7 +228,8 @@ export const secondaryProjects: (Project & { screenshot: string; alt: LocalizedT
     ],
   },
   {
-    screenshot: '/projects/rotacion.png',
+    thumbnail: 'projects/rotacion-mini.webp',
+    screenshot: 'projects/rotacion.webp',
     alt: {
       es: 'Tabla de evaluación de modelos en Fase4_Modeling_IBM_HR.ipynb de Google Colab',
       en: 'Model evaluation table in the Google Colab notebook Fase4_Modeling_IBM_HR.ipynb',

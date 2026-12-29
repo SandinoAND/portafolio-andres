@@ -120,8 +120,25 @@ header button {
     justify-content: center;
   }
   [popover] {
+    /* La escala animada de la ficha no debe reducir el panel. */
     max-width: calc(100vw - 4rem);
-    max-width: calc(anchor-size(--project-demo-card width, calc(100vw - 3rem)) - 1rem);
+  }
+}
+
+/* En fichas estrechas la lista completa sigue disponible en el panel. */
+@media (min-width: 34rem) and (max-height: 30rem) {
+  @container (max-width: 35.99rem) {
+    :host:has(.all-tools) {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    :host:has(.all-tools) > .badges {
+      margin: 0;
+    }
+    :host:has(.all-tools) > .badges > .badge {
+      display: none;
+    }
   }
 }
 
@@ -163,6 +180,18 @@ header {
 header h4 {
   grid-column: 2;
   text-align: center;
+}
+
+@media (max-width: 23rem) {
+  header {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  header h4 {
+    grid-column: 1;
+  }
+  header button {
+    grid-column: 2;
+  }
 }
 
 .details-list {

@@ -36,13 +36,7 @@ export class MotionService {
   /** Conecta una transición y devuelve la función que libera observadores y animaciones. */
   connect(
     { track, origin, actions }: ReturnType<MotionOrigin['motionOrigin']>,
-    {
-      section,
-      stage,
-      content,
-      setEntryProgress,
-      bindFrame,
-    }: ReturnType<MotionTarget['motionTarget']>,
+    { section, stage, content, setDemoState, bindFrame }: ReturnType<MotionTarget['motionTarget']>,
     { about, portrait, profile, parts }: ReturnType<MotionDestination['motionDestination']>,
     { footer, mark, copy, parts: contactParts }: ReturnType<MotionFooter['motionFooter']>,
     { layer, frame }: MotionLayer,
@@ -134,9 +128,8 @@ export class MotionService {
       partTops = parts.map((part) => (profileTop + part.offsetTop) / available);
       contactTops = contactParts.map((part) => (copyTop - foot.top + part.offsetTop) / available);
       panelBottom = holdHeight - top;
-      // Si la ficha es alta, empezar a recogerla cuando alcance la barra.
-      // Así no salta de tamaño al entrar Sobre mí en la ventana.
-      lead = Math.max(0, panelBottom - available + margin);
+      // En móvil permitir leer la ficha completa antes de empezar a contraerla.
+      lead = columns.matches ? Math.max(0, panelBottom - available + margin) : 0;
       maxClearance = columns.matches ? Math.max(0, start.right - end.right) : 0;
       maxMove = Math.min(maxClearance, Math.max(0, start.left - textEdge));
       const rects = buttons.map((button) => button.getBoundingClientRect());
@@ -159,14 +152,15 @@ export class MotionService {
       stop?.();
       stop = undefined;
       if (!motion.matches) {
-        setEntryProgress(1);
+        setDemoState(1, true);
         measure();
         return;
       }
       section.classList.add('entering');
       track.classList.add('moving');
-      setEntryProgress(0);
+      setDemoState(0, false);
       const state = { progress: 0, exit: 0, contact: 0 };
+      let focusFrame = 0;
       const trails = createTrails(
         frame.querySelector('canvas')!,
         !!this.mesh,
@@ -244,11 +238,16 @@ export class MotionService {
         // Contraer ambas dimensiones a la vez. La altura nunca incluye
         // la distancia entre las secciones, solo el tamaño del contorno.
         const reach = 1 - (1 - circle) ** 2;
+        // La parte de una ficha alta que ya pasó bajo la barra puede seguir
+        // allí al iniciar la salida. Recuperar ese espacio sin saltos al encoger.
+        const overflow = columns.matches
+          ? 0
+          : Math.max(0, panelBottom - available + margin) * (1 - reach);
         const w = width + (destination.width - width) * reach;
         const h =
           state.exit > 0
             ? Math.min(
-                available - 2 * margin - Math.min(0, distance),
+                available + overflow - 2 * margin - Math.min(0, distance),
                 height + (destination.height - height) * reach,
               )
             : height;
@@ -272,7 +271,10 @@ export class MotionService {
           distance <= 0 ? 0 : centered - initial * (1 - circle) + (resting - centered) * settle;
         const frameY =
           state.exit > 0
-            ? Math.max(bottom - available + margin, Math.min(targetY, bottom - h - margin))
+            ? Math.max(
+                bottom - available + margin - overflow,
+                Math.min(targetY, bottom - h - margin),
+              )
             : y;
         if (contact && trails && state.contact > 0 && photo === 1) {
           const box = trails.toContact(contact, state.contact);
@@ -295,8 +297,8 @@ export class MotionService {
         portrait.style.setProperty('--photo-offset', photo ? `${dx}px ${dy}px` : '0px 0px');
         portrait.style.setProperty('--photo-scale', String(photo));
         syncCopy();
-        // Evitar que el teclado alcance enlaces de la ficha ya invisible.
-        stage.inert = card === 0;
+        // Esperar al reajuste de Tab antes de desactivar una ficha invisible.
+        stage.inert = card === 0 && !focusFrame;
         // En móvil la fila sigue el borde superior una vez formado el marco.
         if (!columns.matches)
           section.style.setProperty('--row-x', `${100 * rowOffset(p, reveal)}vw`);
@@ -314,9 +316,29 @@ export class MotionService {
 
         // Habilitar los controles cuando el marco ya está cerca del panel.
         section.inert = p < 0.95;
-        setEntryProgress(p);
+        // El recorte puede ocultar toda la ficha aunque el observador
+        // todavía detecte el video dentro de la ventana.
+        setDemoState(p, card > 0);
       };
 
+      // Tab puede centrar el último botón más allá de la pausa sticky y
+      // ocultarlo en el retrato. Alinear la ficha antes de abrir el panel.
+      const revealTrigger = ({ target }: FocusEvent) => {
+        if (columns.matches || !(target instanceof HTMLElement)) return;
+        if (!target.matches('[popovertarget]:focus-visible')) return;
+        // Firefox completa el desplazamiento nativo después de focusin.
+        cancelAnimationFrame(focusFrame);
+        focusFrame = requestAnimationFrame(() => {
+          focusFrame = 0;
+          if (document.activeElement !== target) return render?.();
+          const bounds = target.getBoundingClientRect();
+          if (bounds.bottom > innerHeight || bounds.top < menuInset() || scrollY > portraitStart) {
+            window.scrollTo({ top: Math.floor(portraitStart), behavior: 'instant' });
+            syncSections();
+          }
+        });
+      };
+      stage.addEventListener('focusin', revealTrigger);
       measure();
       // Desde el borde superior de la portada hasta centrar la primera vista.
       scroll = onScroll({ target: track, enter: 'start start', leave: 'end end', sync: true });
@@ -336,6 +358,8 @@ export class MotionService {
       visibility?.observe(frame);
 
       stop = () => {
+        cancelAnimationFrame(focusFrame);
+        stage.removeEventListener('focusin', revealTrigger);
         visibility?.disconnect();
         trails?.visible(false);
         frame.classList.remove('drawing');

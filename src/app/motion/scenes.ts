@@ -18,7 +18,7 @@ export interface MotionTarget {
     section: HTMLElement;
     stage: HTMLElement;
     content: HTMLElement;
-    setEntryProgress: (progress: number) => void;
+    setDemoState: (entryProgress: number, cardVisible: boolean) => void;
     bindFrame: (draw?: DrawFrame) => void;
   };
 }
@@ -34,7 +34,12 @@ export interface MotionDestination {
 }
 
 export interface MotionFooter {
-  motionFooter(): { copy: HTMLElement; footer: HTMLElement; mark: HTMLElement; parts: HTMLElement[] };
+  motionFooter(): {
+    copy: HTMLElement;
+    footer: HTMLElement;
+    mark: HTMLElement;
+    parts: HTMLElement[];
+  };
 }
 
 // Interpolación lineal compartida por ambos tramos, sin reloj adicional.
