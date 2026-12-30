@@ -12,6 +12,12 @@ const glowIntensity = 1;
 // cambiar la geometría ni las uniones de la parte ya dibujada.
 const divisions = 128;
 
+/** Reserva en píxeles físicos. El margen de 12 px por lado incluye el halo. */
+export function canvasExtent(size: number, ratio: number) {
+  const block = 64;
+  return Math.ceil(((size + 24) * ratio) / block) * block;
+}
+
 /** Longitud de la estela en el marco, como fracción de una vuelta. */
 export const frameSpan = 0.96;
 
@@ -128,6 +134,8 @@ export function createTrails(
   let inView = false;
   let last = 0;
   let request = 0;
+  let drawnWidth = 0;
+  let drawnHeight = 0;
   let travel = 0;
   let contact: ReturnType<typeof bindContact> | undefined;
   let bounds = { x: 0, y: 0, width: 0, height: 0, charge: 0 };
@@ -204,13 +212,31 @@ export function createTrails(
     if (last && !moving) elapsed += Math.min(100, time - last) / 1000;
     last = time;
     const ratio = Math.min(devicePixelRatio, 2);
-    // Reservar un margen para el halo y evitar recortar las puntas.
-    const cw = Math.round((width + 24) * ratio);
-    const ch = Math.round((height + 24) * ratio);
-    if (canvas.width !== cw) canvas.width = cw;
-    if (canvas.height !== ch) canvas.height = ch;
+    // Conservar el bitmap en pasos pequeños del scroll. Cada cambio de tamaño
+    // borra el contexto, así que solo hay que limpiar si se reutiliza.
+    const cw = canvasExtent(width, ratio);
+    const ch = canvasExtent(height, ratio);
+    const resizeWidth = canvas.width !== cw;
+    const resizeHeight = canvas.height !== ch;
+    if (resizeWidth) canvas.width = cw;
+    if (resizeHeight) canvas.height = ch;
+    // La parte dibujada debe ocupar el 100 % del marco incluso si Anime.js
+    // cambia el tamaño después de pintar y antes de mostrar el fotograma.
+    const usedWidth = Math.round((width + 24) * ratio);
+    const usedHeight = Math.round((height + 24) * ratio);
+    if (resizeWidth || drawnWidth !== usedWidth) {
+      canvas.style.width = `${(100 * cw) / usedWidth}%`;
+      drawnWidth = usedWidth;
+    }
+    if (resizeHeight || drawnHeight !== usedHeight) {
+      canvas.style.height = `${(100 * ch) / usedHeight}%`;
+      drawnHeight = usedHeight;
+    }
+    if (!resizeWidth && !resizeHeight) {
+      ctx.resetTransform();
+      ctx.clearRect(0, 0, cw, ch);
+    }
     ctx.setTransform(ratio, 0, 0, ratio, 12 * ratio, 12 * ratio);
-    ctx.clearRect(-12, -12, width + 24, height + 24);
     const night = dark();
     // Pulso de 4 s, hasta un 12 % de grosor adicional al cerrar el círculo.
     const pulse = 0.06 * (1 - Math.cos((elapsed * Math.PI) / 2)) * reveal ** 8;
@@ -243,11 +269,23 @@ export function createTrails(
       const color = night ? '#9dbfff' : dayAccent;
       // Longitud visible como fracción de vuelta (0 a 1).
       const span = 0.76 + (frameSpan - 0.76) * progress;
+      const bands = Math.ceil(divisions * span);
+      const coreWidth = (1.9 - progress * 0.25) * weight;
+      const haloWidth = 6 * weight;
+      const haloAlpha = glowIntensity * (night ? 0.12 : 0.055);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'butt';
+      ctx.strokeStyle = color;
       const draw = (start: number, end: number, opacity: number) => {
-        const bands = Math.ceil(divisions * span);
-        for (let b = 0; b < bands; b++) {
+        // Al abrir una ficha las líneas aún están entrando desde el SVG.
+        // Conservar el degradado completo sin pintar bandas vacías.
+        let count = bands;
+        if (arriving) {
+          let last = -1;
+          for (let i = start; i < end; i++) last = Math.max(last, routes[i].lastBand);
+          count = Math.min(bands, last + 1);
+        }
+        for (let b = 0; b < count; b++) {
           const u = Math.max(0, (b / bands - 0.45 * progress) / (1 - 0.45 * progress));
           const fade = progress === 1 ? frameIntensity(b / divisions) : 1 - u * u * (3 - 2 * u);
           ctx.beginPath();
@@ -268,12 +306,11 @@ export function createTrails(
             for (let j = from.cursor; j < limit; j++) ctx.lineTo(route.x[j], route.y[j]);
             ctx.lineTo(to.x, to.y);
           }
-          ctx.strokeStyle = color;
-          ctx.lineWidth = (1.9 - progress * 0.25) * weight;
+          ctx.lineWidth = coreWidth;
           ctx.globalAlpha = fade * opacity;
           ctx.stroke();
-          ctx.lineWidth = 6 * weight;
-          ctx.globalAlpha = fade * opacity * glowIntensity * (night ? 0.12 : 0.055);
+          ctx.lineWidth = haloWidth;
+          ctx.globalAlpha = fade * opacity * haloAlpha;
           ctx.stroke();
         }
       };

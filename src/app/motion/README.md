@@ -12,6 +12,11 @@ mediante los contratos de [scenes.ts](scenes.ts).
   altura de la sección de destino y comparte su pausa bajo la barra mediante .hold.
   Al seleccionar, bindFrame permite a Proyectos
   desplazar y redimensionar el mismo marco.
+  Cada actualización reutiliza la posición del scroll leída antes de cambiar
+  estilos. La ficha recibe `--entry` directamente. Al medir, el servicio consulta
+  `--selector-row` en el selector de [projects.css](../projects/projects.css).
+  Solo la fila horizontal recibe `translate`. Al volver a la columna lateral
+  o activar movimiento reducido se elimina la traslación en línea.
 - [scenes.ts](scenes.ts) separa el desplazamiento horizontal, la transformación
   de la figura y la entrada de las tarjetas. El recorrido se invierte al subir.
 - [geometry.ts](geometry.ts) convierte la cinta en tres contornos. La variante
@@ -20,6 +25,12 @@ mediante los contratos de [scenes.ts](scenes.ts).
   se controla con `glowIntensity` de 0 a 1. Las tres primeras puntas tardan
   10 segundos por vuelta. La geometría se recalcula cuando cambian las medidas
   o el progreso de la forma.
+  El tamaño de dibujo incluye 12 px a cada lado para el halo. `canvasExtent`
+  reserva el bitmap en bloques de 64 píxeles por eje, con la misma densidad
+  de dibujo (hasta 2×). La zona dibujada se ajusta al marco mediante porcentajes
+  y `.surface` recorta la reserva. Así el marco y las estelas siguen encajando
+  aunque el navegador cambie el tamaño del marco entre dos dibujos.
+  Al abrir una ficha, se omiten las bandas que aún no han entrado desde el SVG.
 
 La distancia adicional de scroll sigue en [cover.css](../cover/cover.css)
 con `--travel` de 100svh o 62svh. La figura completa el contorno al 68 % (`--reveal`).
@@ -31,7 +42,7 @@ el lienzo se detiene y el SVG enmarca la ficha activa.
 ## De Proyectos a Sobre mí
 
 El parámetro `destination` conecta [Sobre mí](../about/about.ts) con el mismo
-lienzo. Un segundo `onScroll` sigue el borde superior de la sección desde que
+lienzo. El listener de `scroll` sigue el borde superior de la sección desde que
 aparece abajo. En `portraitProgress` de scenes.ts, `travel` controla la fracción
 del espacio bajo la barra necesaria para cerrar el círculo (0.98 en escritorio,
 0.76 en móvil). En geometry.ts, los radios de las esquinas crecen en ambos ejes
@@ -68,3 +79,9 @@ se queda quieto. Continuar hasta Proyectos, seleccionar las miniaturas con
 Tab y Enter, volver a Inicio y cambiar el tema. Repetir con pantalla estrecha
 y movimiento reducido. El marco debe quedar a 21 px del panel activo tanto
 en móvil como en escritorio.
+
+Para comprobar el Canvas, observar sus atributos `width` y `height` al bajar
+y subir lentamente. Deben cambiar en múltiplos de 64 mientras las curvas se
+transforman de forma continua. Al invertir el sentido o cambiar el tema no
+deben quedar trazos del dibujo anterior. Probar también la llegada a Contacto
+y el regreso a la portada con el teléfono en horizontal.

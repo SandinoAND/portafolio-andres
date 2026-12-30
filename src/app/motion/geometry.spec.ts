@@ -1,5 +1,22 @@
 import { framePoints } from './geometry';
-import { frameIntensity, frameSpan, lastBand } from './trails';
+import { canvasExtent, frameIntensity, frameSpan, lastBand } from './trails';
+
+describe('Tamaño del lienzo', () => {
+  it('incluye el halo a la densidad de dibujo y limita el espacio sobrante', () => {
+    for (const ratio of [1, 1.25, 1.5, 2]) {
+      for (const size of [148, 321.75, 664, 1366]) {
+        const spare = canvasExtent(size, ratio) - (size + 24) * ratio;
+        expect(spare).toBeGreaterThanOrEqual(0);
+        expect(spare).toBeLessThan(64);
+      }
+    }
+  });
+
+  it('reutiliza el bitmap al avanzar y retroceder entre medidas próximas', () => {
+    const sizes = [280, 281, 296, 296.5, 296, 280];
+    expect(sizes.map((size) => canvasExtent(size, 2))).toEqual([640, 640, 640, 704, 640, 640]);
+  });
+});
 
 describe('Estelas de portada', () => {
   it('inicia diez recorridos cerrados y distintos', () => {

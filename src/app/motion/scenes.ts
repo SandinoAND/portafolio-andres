@@ -16,6 +16,7 @@ export type DrawFrame = (box?: DOMRect, opacity?: number, trails?: FrameTrail[])
 export interface MotionTarget {
   motionTarget(): {
     section: HTMLElement;
+    selector: HTMLElement;
     stage: HTMLElement;
     content: HTMLElement;
     setDemoState: (entryProgress: number, cardVisible: boolean) => void;

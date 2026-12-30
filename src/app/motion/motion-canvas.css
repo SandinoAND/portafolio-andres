@@ -28,14 +28,15 @@ figure {
   stroke: var(--accent);
   stroke-linecap: round;
 }
-canvas {
+.surface {
   display: none;
   position: absolute;
   inset: -12px;
-  width: calc(100% + 24px);
-  height: calc(100% + 24px);
+  /* Recortar la reserva del bitmap sin estirarlo ni ampliar el documento. */
+  overflow: clip;
 }
-.drawing canvas {
+.drawing .surface,
+canvas {
   display: block;
 }
 .drawing .outline g {

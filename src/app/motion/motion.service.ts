@@ -36,7 +36,14 @@ export class MotionService {
   /** Conecta una transición y devuelve la función que libera observadores y animaciones. */
   connect(
     { track, origin, actions }: ReturnType<MotionOrigin['motionOrigin']>,
-    { section, stage, content, setDemoState, bindFrame }: ReturnType<MotionTarget['motionTarget']>,
+    {
+      section,
+      selector,
+      stage,
+      content,
+      setDemoState,
+      bindFrame,
+    }: ReturnType<MotionTarget['motionTarget']>,
     { about, portrait, profile, parts }: ReturnType<MotionDestination['motionDestination']>,
     { footer, mark, copy, parts: contactParts }: ReturnType<MotionFooter['motionFooter']>,
     { layer, frame }: MotionLayer,
@@ -64,11 +71,14 @@ export class MotionService {
     let maxClearance = 0;
     let maxMove = 0;
     let descent = 1;
-    let render: (() => void) | undefined;
+    let selectorRow = false;
+    let render: ((position?: number) => void) | undefined;
     let scroll: ReturnType<typeof onScroll> | undefined;
     let stop: (() => void) | undefined;
 
     const measure = () => {
+      const position = scrollY;
+      selectorRow = getComputedStyle(selector).getPropertyValue('--selector-row').trim() === '1';
       start = origin.getBoundingClientRect();
       const bounds = section.getBoundingClientRect();
       const textEdge = bounds.left + bounds.width / 2 + 16;
@@ -90,8 +100,8 @@ export class MotionService {
       const aboutTop = about.getBoundingClientRect().top;
       const foot = footer.getBoundingClientRect();
       const copyTop = copy.getBoundingClientRect().top;
-      portraitStart = scrollY + aboutTop - window.innerHeight;
-      footerStart = scrollY + foot.top - window.innerHeight;
+      portraitStart = position + aboutTop - window.innerHeight;
+      footerStart = position + foot.top - window.innerHeight;
       destination = new DOMRect(
         photo.left - end.left,
         holdHeight + photo.top - aboutTop - top,
@@ -108,8 +118,8 @@ export class MotionService {
             ? window.innerHeight - foot.height
             : insetTop;
         contactProgress = contactScrollProgress(
-          scrollY + aboutTop - insetTop,
-          scrollY + foot.top - contactEnd,
+          position + aboutTop - insetTop,
+          position + foot.top - contactEnd,
           logo.top - aboutTop + logo.height * 0.75 - window.innerHeight,
         );
         contact = bindContact({
@@ -143,7 +153,8 @@ export class MotionService {
       frame.style.top = `${top}px`;
       frame.style.width = `${end.width}px`;
       frame.style.height = `${end.height}px`;
-      render?.();
+      if (!selectorRow) selector.style.removeProperty('translate');
+      render?.(position);
       // ResizeObserver puede dispararse antes de que Anime.js asigne el destino inicial.
       if (scroll?.target) scroll.refresh();
     };
@@ -194,10 +205,9 @@ export class MotionService {
       const revealParts = (
         blocks: HTMLElement[],
         tops: number[],
-        start: number,
+        progress: number,
         progressAt: typeof profileProgress,
       ) => {
-        const progress = (scrollY - start) / available;
         blocks.forEach((part, index) => {
           const amount = progressAt(progress, index, tops[index]);
           if (amounts.get(part) === amount) return;
@@ -206,25 +216,34 @@ export class MotionService {
           part.style.pointerEvents = amount === 0 ? 'none' : '';
         });
       };
-      const syncCopy = () => {
-        revealParts(parts, partTops, portraitStart, profileProgress);
-        revealParts(contactParts, contactTops, footerStart, contactCopyProgress);
+      const syncCopy = (position: number) => {
+        revealParts(parts, partTops, (position - portraitStart) / available, profileProgress);
+        revealParts(
+          contactParts,
+          contactTops,
+          (position - footerStart) / available,
+          contactCopyProgress,
+        );
       };
       // Durante el encuadre con rueda, compensar el scroll en el mismo evento.
       // Un fotograma de retraso desplazaría tanto la foto como sus anillos.
-      const exitProgress = () =>
-        Math.max(0, Math.min(1, (scrollY - portraitStart + lead) / (available + lead)));
+      const exitProgress = (position: number) =>
+        Math.max(0, Math.min(1, (position - portraitStart + lead) / (available + lead)));
       const syncSections = () => {
-        if (state.exit !== exitProgress() || state.contact !== contactProgress(scrollY)) render?.();
-        else if (state.exit === 1) syncCopy();
+        const position = scrollY;
+        if (state.exit !== exitProgress(position) || state.contact !== contactProgress(position))
+          render?.(position);
+        else if (state.exit === 1) syncCopy(position);
       };
-      render = () => {
-        state.exit = exitProgress();
-        state.contact = contactProgress(scrollY);
+      // Compartir la lectura previa a los cambios de tamaño y estilo del marco.
+      render = (position = scrollY) => {
+        state.exit = exitProgress(position);
+        state.contact = contactProgress(position);
         const p = state.exit > 0 ? 1 : state.progress;
         const distance = state.exit * (available + lead) - lead;
-        const { circle, card, photo } = portraitProgress(distance / available, columns.matches);
-        const { horizontal, shape: t, entry } = sceneProgress(p, reveal, columns.matches);
+        const wide = columns.matches;
+        const { circle, card, photo } = portraitProgress(distance / available, wide);
+        const { horizontal, shape: t, entry } = sceneProgress(p, reveal, wide);
         if (background) background.style.opacity = String(1 - t);
         // Reservar el carril antes de que las miniaturas alcancen la figura
         // (32 % del recorrido). En pantallas estrechas proteger también el texto.
@@ -240,9 +259,7 @@ export class MotionService {
         const reach = 1 - (1 - circle) ** 2;
         // La parte de una ficha alta que ya pasó bajo la barra puede seguir
         // allí al iniciar la salida. Recuperar ese espacio sin saltos al encoger.
-        const overflow = columns.matches
-          ? 0
-          : Math.max(0, panelBottom - available + margin) * (1 - reach);
+        const overflow = wide ? 0 : Math.max(0, panelBottom - available + margin) * (1 - reach);
         const w = width + (destination.width - width) * reach;
         const h =
           state.exit > 0
@@ -290,19 +307,19 @@ export class MotionService {
           frame.style.height = `${h}px`;
         }
         // El contenido entra dentro del mismo contorno y queda a escala real al terminar.
-        section.style.setProperty('--entry', String(entry * card));
+        content.style.setProperty('--entry', String(entry * card));
         // La foto viaja con el centro del marco incluso antes de que sea circular.
         const dx = frameX - destination.x + (w - destination.width) / 2;
         const dy = frameY - destination.y + (h - destination.height) / 2;
         portrait.style.setProperty('--photo-offset', photo ? `${dx}px ${dy}px` : '0px 0px');
         portrait.style.setProperty('--photo-scale', String(photo));
-        syncCopy();
+        syncCopy(position);
         // Esperar al reajuste de Tab antes de desactivar una ficha invisible.
-        stage.inert = card === 0 && !focusFrame;
+        const hidden = card === 0 && !focusFrame;
+        if (stage.inert !== hidden) stage.inert = hidden;
         // En móvil la fila sigue el borde superior una vez formado el marco.
-        if (!columns.matches)
-          section.style.setProperty('--row-x', `${100 * rowOffset(p, reveal)}vw`);
-        section.style.setProperty('--row-offset', `${Math.min(0, y)}px`);
+        if (selectorRow)
+          selector.style.translate = `${100 * rowOffset(p, reveal)}vw ${Math.min(0, y)}px`;
         // La ficha sigue el centro y la escala del marco en los dos tramos.
         // Reservar las esquinas al redondearse el contorno.
         const scale =
@@ -315,7 +332,8 @@ export class MotionService {
           p >= 1 && state.exit === 0 ? '' : `translate(${left}px, ${top}px) scale(${scale})`;
 
         // Habilitar los controles cuando el marco ya está cerca del panel.
-        section.inert = p < 0.95;
+        const entering = p < 0.95;
+        if (section.inert !== entering) section.inert = entering;
         // El recorte puede ocultar toda la ficha aunque el observador
         // todavía detecte el video dentro de la ventana.
         setDemoState(p, card > 0);
@@ -346,7 +364,7 @@ export class MotionService {
         progress: [0, 1],
         ease: 'linear',
         autoplay: scroll,
-        onRender: render,
+        onRender: () => render?.(),
       });
       window.addEventListener('scroll', syncSections, { passive: true });
       // Pausar los bucles cuando el marco deja de estar visible.
@@ -382,9 +400,8 @@ export class MotionService {
         animation.revert();
         track.classList.remove('moving');
         section.classList.remove('entering', 'leaving');
-        section.style.removeProperty('--row-x');
-        section.style.removeProperty('--row-offset');
-        section.style.removeProperty('--entry');
+        selector.style.removeProperty('translate');
+        content.style.removeProperty('--entry');
         content.style.removeProperty('transform');
         section.inert = false;
         bindFrame();

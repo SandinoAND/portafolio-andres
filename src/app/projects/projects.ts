@@ -49,6 +49,7 @@ export class Projects implements MotionTarget {
   protected readonly entryReady = signal(true);
   protected readonly exchanging = signal(false);
   private readonly section = viewChild.required<ProjectElement>('section');
+  private readonly selector = viewChild.required<ProjectElement>('selector');
   private readonly stage = viewChild.required<ProjectElement>('stage');
   private readonly content = viewChild.required<ProjectElement>('content');
   protected readonly lanes = [-1, 0, 1];
@@ -67,6 +68,7 @@ export class Projects implements MotionTarget {
   motionTarget() {
     return {
       section: this.section().nativeElement,
+      selector: this.selector().nativeElement,
       stage: this.stage().nativeElement,
       content: this.content().nativeElement,
       setDemoState: (progress: number, cardVisible: boolean) => {

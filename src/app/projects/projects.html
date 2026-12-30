@@ -2,7 +2,7 @@
   <div class="portfolio-section">
     <h2 id="featured">{{ text().featured }}</h2>
     <div class="layout">
-      <div class="selector" role="group" aria-labelledby="featured">
+      <div #selector class="selector" role="group" aria-labelledby="featured">
         @for (project of projects; track project.name) {
           <button
             #option
