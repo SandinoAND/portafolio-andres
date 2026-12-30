@@ -16,13 +16,12 @@ export function alignOnEntry(projects: HTMLElement, about: HTMLElement, motion: 
   let armed = true;
   let lastWheel = -Infinity;
   let previous = scrollY;
-  const reset = () => {
+  const reset = (position: number, start: number, available: number) => {
     // Volver al comienzo del tramo habilita una nueva entrada.
-    const top = about.getBoundingClientRect().top;
-    if (!armed && scrollY < previous && top >= innerHeight - 1) armed = true;
+    if (!armed && position < previous && position <= start + 1) armed = true;
     // La navegación directa también cuenta como entrada.
-    if (armed && top <= menuInset() + 1) armed = false;
-    previous = scrollY;
+    if (armed && position >= start + available - 1) armed = false;
+    previous = position;
   };
   const wheel = (event: WheelEvent) => {
     if (event.ctrlKey || event.defaultPrevented || Math.abs(event.deltaX) > Math.abs(event.deltaY))
@@ -54,11 +53,6 @@ export function alignOnEntry(projects: HTMLElement, about: HTMLElement, motion: 
     lastWheel = event.timeStamp;
     about.scrollIntoView({ block: 'start', behavior: motion.matches ? 'smooth' : 'instant' });
   };
-  reset();
   window.addEventListener('wheel', wheel, { passive: false });
-  window.addEventListener('scroll', reset);
-  return () => {
-    window.removeEventListener('wheel', wheel);
-    window.removeEventListener('scroll', reset);
-  };
+  return { reset, disconnect: () => window.removeEventListener('wheel', wheel) };
 }

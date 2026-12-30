@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { animate, onScroll } from 'animejs';
+import { animate } from 'animejs';
 import { Preferences } from '../preferences';
 import { alignOnEntry, menuInset } from './alignment';
 import { neuralMesh } from './neural';
@@ -9,6 +9,7 @@ import { createTrails } from './trails';
 import {
   clearancePower,
   contactCopyProgress,
+  entryProgress,
   type MotionFooter,
   portraitProgress,
   profileProgress,
@@ -72,8 +73,16 @@ export class MotionService {
     let maxMove = 0;
     let descent = 1;
     let selectorRow = false;
-    let render: ((position?: number) => void) | undefined;
-    let scroll: ReturnType<typeof onScroll> | undefined;
+    let render: ((position?: number, progress?: number) => void) | undefined;
+    const alignment = alignOnEntry(section, about, motion);
+    let syncSections: ((position: number) => void) | undefined;
+    const onScroll = () => {
+      const position = scrollY;
+      alignment.reset(position, portraitStart, available);
+      syncSections?.(position);
+    };
+    let entryStart = 0;
+    let entryEnd = 0;
     let stop: (() => void) | undefined;
 
     const measure = () => {
@@ -81,6 +90,11 @@ export class MotionService {
       selectorRow = getComputedStyle(selector).getPropertyValue('--selector-row').trim() === '1';
       start = origin.getBoundingClientRect();
       const bounds = section.getBoundingClientRect();
+      const insetTop = menuInset();
+      const trackTop = track.getBoundingClientRect().top;
+      entryStart = position + trackTop;
+      // onScroll redondeaba el alto de la pista antes de descontar la ventana.
+      entryEnd = entryStart + Math.round(bounds.top - trackTop - insetTop);
       const textEdge = bounds.left + bounds.width / 2 + 16;
       const parent = layer.offsetParent?.getBoundingClientRect();
       if (!parent) return;
@@ -112,7 +126,6 @@ export class MotionService {
         const logo = mark.querySelector('svg')!.getBoundingClientRect();
         // Conservar el ancla si AS cabe. Si queda recortado, aprovechar el
         // scroll restante del pie para que se vea el encendido completo.
-        const insetTop = menuInset();
         const contactEnd =
           logo.bottom - foot.top + insetTop > window.innerHeight
             ? window.innerHeight - foot.height
@@ -132,7 +145,8 @@ export class MotionService {
           right: parent.right,
         });
       }
-      available = window.innerHeight - menuInset();
+      available = window.innerHeight - insetTop;
+      alignment.reset(position, portraitStart, available);
       // offsetTop ignora la traslación de entrada y se mide respecto a .profile.
       const profileTop = profile.getBoundingClientRect().top - aboutTop;
       partTops = parts.map((part) => (profileTop + part.offsetTop) / available);
@@ -155,8 +169,6 @@ export class MotionService {
       frame.style.height = `${end.height}px`;
       if (!selectorRow) selector.style.removeProperty('translate');
       render?.(position);
-      // ResizeObserver puede dispararse antes de que Anime.js asigne el destino inicial.
-      if (scroll?.target) scroll.refresh();
     };
 
     const update = () => {
@@ -171,6 +183,9 @@ export class MotionService {
       track.classList.add('moving');
       setDemoState(0, false);
       const state = { progress: 0, exit: 0, contact: 0 };
+      // Un solo avance por posición, antes del dibujo del Canvas. La animación
+      // pausada no necesita un segundo reloj para seguir el desplazamiento.
+      const animation = animate(state, { progress: [0, 1], ease: 'linear', autoplay: false });
       let focusFrame = 0;
       const trails = createTrails(
         frame.querySelector('canvas')!,
@@ -229,14 +244,19 @@ export class MotionService {
       // Un fotograma de retraso desplazaría tanto la foto como sus anillos.
       const exitProgress = (position: number) =>
         Math.max(0, Math.min(1, (position - portraitStart + lead) / (available + lead)));
-      const syncSections = () => {
-        const position = scrollY;
-        if (state.exit !== exitProgress(position) || state.contact !== contactProgress(position))
-          render?.(position);
+      syncSections = (position) => {
+        const progress = entryProgress(position, entryStart, entryEnd);
+        if (
+          state.progress !== progress ||
+          state.exit !== exitProgress(position) ||
+          state.contact !== contactProgress(position)
+        )
+          render?.(position, progress);
         else if (state.exit === 1) syncCopy(position);
       };
       // Compartir la lectura previa a los cambios de tamaño y estilo del marco.
-      render = (position = scrollY) => {
+      render = (position = scrollY, progress = entryProgress(position, entryStart, entryEnd)) => {
+        if (progress !== state.progress) animation.seek(animation.duration * progress);
         state.exit = exitProgress(position);
         state.contact = contactProgress(position);
         const p = state.exit > 0 ? 1 : state.progress;
@@ -352,21 +372,12 @@ export class MotionService {
           const bounds = target.getBoundingClientRect();
           if (bounds.bottom > innerHeight || bounds.top < menuInset() || scrollY > portraitStart) {
             window.scrollTo({ top: Math.floor(portraitStart), behavior: 'instant' });
-            syncSections();
+            onScroll();
           }
         });
       };
       stage.addEventListener('focusin', revealTrigger);
       measure();
-      // Desde el borde superior de la portada hasta centrar la primera vista.
-      scroll = onScroll({ target: track, enter: 'start start', leave: 'end end', sync: true });
-      const animation = animate(state, {
-        progress: [0, 1],
-        ease: 'linear',
-        autoplay: scroll,
-        onRender: () => render?.(),
-      });
-      window.addEventListener('scroll', syncSections, { passive: true });
       // Pausar los bucles cuando el marco deja de estar visible.
       const visibility = window.IntersectionObserver
         ? new IntersectionObserver(([entry]) => {
@@ -394,9 +405,7 @@ export class MotionService {
           part.style.removeProperty('pointer-events');
         }
         stage.inert = false;
-        window.removeEventListener('scroll', syncSections);
-        scroll?.revert();
-        scroll = undefined;
+        syncSections = undefined;
         animation.revert();
         track.classList.remove('moving');
         section.classList.remove('entering', 'leaving');
@@ -409,7 +418,7 @@ export class MotionService {
       };
     };
     update();
-    const disconnectAlignment = alignOnEntry(section, about, motion);
+    window.addEventListener('scroll', onScroll, { passive: true });
     motion.addEventListener('change', update);
     const resize = new ResizeObserver(measure);
     for (const box of [
@@ -428,7 +437,8 @@ export class MotionService {
     ])
       resize.observe(box);
     return () => {
-      disconnectAlignment();
+      window.removeEventListener('scroll', onScroll);
+      alignment.disconnect();
       resize.disconnect();
       motion.removeEventListener('change', update);
       stop?.();

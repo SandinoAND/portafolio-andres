@@ -134,8 +134,9 @@ function smooth(p: number, a: number, b: number) {
 
 export function bridgeDistance(axis: number[], stops: number[], fraction: number) {
   const distance = fraction * axis[axis.length - 1];
-  const index = axis.findIndex((s) => s >= distance);
-  if (index <= 0) return fraction <= 0 ? 0 : stops[stops.length - 1];
+  let index = 0;
+  while (index < axis.length && axis[index] < distance) index++;
+  if (index === 0 || index === axis.length) return fraction <= 0 ? 0 : stops[stops.length - 1];
   const u = (distance - axis[index - 1]) / (axis[index] - axis[index - 1]);
   return stops[index - 1] + u * (stops[index] - stops[index - 1]);
 }
@@ -194,6 +195,8 @@ export function contactWindow(
   return { head, length, charge };
 }
 
+export const contactSteps = 512;
+
 export function bindContact(layout: ContactLayout) {
   // El primer carril del lienzo es el exterior del retrato.
   const routes = [1, 0, -1].map((lane) => contactRoute(layout, lane));
@@ -212,7 +215,7 @@ export function bindContact(layout: ContactLayout) {
     let circle: ReturnType<typeof measurePath>;
     let link: ReturnType<typeof measurePath>;
     let logo: ReturnType<typeof measurePath>;
-    return (p: number, phase: number) => {
+    return (p: number, phase: number, x: Float32Array, y: Float32Array) => {
       circle ??= measurePath(ring);
       link ??= measurePath(bridge);
       logo ??= measurePath(halo.segments);
@@ -224,11 +227,8 @@ export function bindContact(layout: ContactLayout) {
         logo.length,
         1 - i,
       );
-      const count = 512;
-      const x = new Float32Array(count + 1);
-      const y = new Float32Array(count + 1);
-      for (let j = 0; j <= count; j++) {
-        const distance = head - (length * j) / count;
+      for (let j = 0; j <= contactSteps; j++) {
+        const distance = head - (length * j) / contactSteps;
         const route = distance < 0 ? circle : distance < bridgeLength ? link : logo;
         const t =
           distance < 0
@@ -241,7 +241,7 @@ export function bindContact(layout: ContactLayout) {
         x[j] = route.x[k] + (route.x[k + 1] - route.x[k]) * (pos - k);
         y[j] = route.y[k] + (route.y[k + 1] - route.y[k]) * (pos - k);
       }
-      return { x, y, charge };
+      return charge;
     };
   });
   return { lines, size: layout.photo.width, targetSize: layout.logo.width + 40 };

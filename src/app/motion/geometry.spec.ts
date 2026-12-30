@@ -19,6 +19,25 @@ describe('Tamaño del lienzo', () => {
 });
 
 describe('Estelas de portada', () => {
+  it('reutiliza los controles sin arrastrar coordenadas de otras escenas', () => {
+    const controls: number[] = [];
+    for (const i of [0, 2, 9, 1]) {
+      for (const [t, circle, photo] of [
+        [0, 0, 0],
+        [0.35, 0, 0],
+        [1, 0, 0],
+        [1, 0.8, 0.3],
+        [1, 1, 1],
+        [0.35, 0, 0],
+      ]) {
+        const expected = framePoints(i, t, false, 390, 481, circle, photo);
+        const actual = framePoints(i, t, false, 390, 481, circle, photo, controls);
+        expect(actual).toBe(controls);
+        expect(actual).toEqual(expected);
+      }
+    }
+  });
+
   it('inicia diez recorridos cerrados y distintos', () => {
     const paths = Array.from({ length: 10 }, (_, i) => framePoints(i, 0, false, 445, 428));
     expect(new Set(paths.map((path) => path.join(','))).size).toBe(10);

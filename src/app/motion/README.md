@@ -12,6 +12,13 @@ mediante los contratos de [scenes.ts](scenes.ts).
   altura de la sección de destino y comparte su pausa bajo la barra mediante .hold.
   Al seleccionar, bindFrame permite a Proyectos
   desplazar y redimensionar el mismo marco.
+  Un único evento pasivo de scroll coordina la entrada, el retrato, Contacto
+  y el encuadre con rueda. `entryProgress` va del inicio de la pista al ancla
+  de Proyectos, que coincide con el final de la pista menos la altura de la
+  ventana gracias al margen de `.moving` en [cover.css](../cover/cover.css).
+  El servicio mide estos extremos al cambiar el tamaño. Al desplazarse,
+  `animation.seek` actualiza el progreso lineal de Anime.js antes del dibujo
+  del Canvas. El reloj de las puntas sigue activo al detenerse a medio camino.
   Cada actualización reutiliza la posición del scroll leída antes de cambiar
   estilos. La ficha recibe `--entry` directamente. Al medir, el servicio consulta
   `--selector-row` en el selector de [projects.css](../projects/projects.css).
@@ -31,6 +38,22 @@ mediante los contratos de [scenes.ts](scenes.ts).
   y `.surface` recorta la reserva. Así el marco y las estelas siguen encajando
   aunque el navegador cambie el tamaño del marco entre dos dibujos.
   Al abrir una ficha, se omiten las bandas que aún no han entrado desde el SVG.
+
+## Memoria de las curvas
+
+Cada lienzo conserva hasta diez rutas para la cinta, el marco y el retrato.
+Cada ruta reutiliza tres arreglos de coordenadas y distancias, además de sus
+128 divisiones. Al pasar de diez a tres estelas, las otras siete quedan listas
+para el regreso. `framePoints` escribe los controles de una curva a la vez en
+un arreglo compartido por esas rutas. Al omitir el último argumento, devuelve
+un arreglo independiente para la ilustración estática.
+
+En [trails.ts](trails.ts), `steps` fija las 48 muestras por segmento Bézier.
+Los coeficientes se calculan una vez. Las distancias y las divisiones se
+recalculan al cambiar de forma para conservar la velocidad de cada punta.
+Contacto usa tres rutas aparte, creadas al llegar por primera vez al tramo.
+[contact-route.ts](contact-route.ts) escribe las coordenadas en esas rutas
+antes de que el lienzo las desplace al origen local.
 
 La distancia adicional de scroll sigue en [cover.css](../cover/cover.css)
 con `--travel` de 100svh o 62svh. La figura completa el contorno al 68 % (`--reveal`).

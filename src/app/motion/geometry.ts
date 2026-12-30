@@ -26,7 +26,7 @@ const lines = strands.map(strand);
 /** Puntos de una esquina circular por cuadrante. El borde del carrusel
  * empieza a 21 px, así que los tres recorridos quedan a 3, 9 y 15 px.
  */
-function rectangle(a: number, width: number, height: number, roundness: number) {
+function rectangle(to: number[], a: number, width: number, height: number, roundness: number) {
   // Cada esquina crece hasta ocupar un cuadrante de la elipse. Los lados
   // rectos se acortan sin que ningún punto se pliegue hacia el centro.
   const r = Math.min(37, width / 2, height / 2);
@@ -36,18 +36,35 @@ function rectangle(a: number, width: number, height: number, roundness: number) 
   const cy = ry - (ry - a) * 0.552285;
   const right = width - a;
   const bottom = height - a;
-  // prettier-ignore
-  return [
-    rx, a,
-    rx, a, width-rx, a, width-rx, a,
-    width-cx, a, right, cy, right, ry,
-    right, ry, right, height-ry, right, height-ry,
-    right, height-cy, width-cx, bottom, width-rx, bottom,
-    width-rx, bottom, rx, bottom, rx, bottom,
-    cx, bottom, a, height-cy, a, height-ry,
-    a, height-ry, a, ry, a, ry,
-    a, cy, cx, a, rx, a,
-  ];
+  to[0] = rx;
+  to[1] = a;
+  cubic(to, 2, rx, a, width - rx, a, width - rx, a);
+  cubic(to, 8, width - cx, a, right, cy, right, ry);
+  cubic(to, 14, right, ry, right, height - ry, right, height - ry);
+  cubic(to, 20, right, height - cy, width - cx, bottom, width - rx, bottom);
+  cubic(to, 26, width - rx, bottom, rx, bottom, rx, bottom);
+  cubic(to, 32, cx, bottom, a, height - cy, a, height - ry);
+  cubic(to, 38, a, height - ry, a, ry, a, ry);
+  cubic(to, 44, a, cy, cx, a, rx, a);
+}
+
+// Cada segmento comparte su origen con el extremo del anterior.
+function cubic(
+  to: number[],
+  i: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  x: number,
+  y: number,
+) {
+  to[i] = x1;
+  to[i + 1] = y1;
+  to[i + 2] = x2;
+  to[i + 3] = y2;
+  to[i + 4] = x;
+  to[i + 5] = y;
 }
 
 // Orden exterior a interior. Las puntas originales conservan su orden y
@@ -69,6 +86,7 @@ export function framePoints(
   height: number,
   roundness = 0,
   reveal = 1,
+  to: number[] = [],
 ) {
   const order = ringOrder[index];
   const lane = roundness > 0 ? Math.round((order * 2) / 9) : index % 3;
@@ -76,7 +94,7 @@ export function framePoints(
   const spread = Math.sin(Math.PI * roundness) ** 2;
   const spacing = Math.min(4, Math.min(width, height) / 80);
   const inset = 3 + 6 * lane * (1 - spread) + spacing * order * spread;
-  const to = rectangle(inset, width, height, roundness);
+  rectangle(to, inset, width, height, roundness);
   if (roundness > 0) {
     // Al llegar, cada estela describe un anillo pequeño alrededor del centro.
     // Los exteriores avanzan primero para mantener separados los diez
@@ -86,13 +104,16 @@ export function framePoints(
     const initial = 3 + 30 * lead;
     const expansion = reveal + 0.55 * lead * reveal * (1 - reveal);
     const shrink = portraitFold(roundness) * (1 - expansion) * (1 - initial / radius);
-    return to.map((v, i) => {
+    for (let i = 0; i < to.length; i++) {
       const center = (i % 2 ? height : width) / 2;
-      return v + (center - v) * shrink;
-    });
+      to[i] += (center - to[i]) * shrink;
+    }
+    return to;
   }
+  if (progress === 1) return to;
   const from = neural ? neuralLines[index] : lines[index];
-  return from.map(
-    (v, i) => ((v * (i % 2 ? height : width)) / 500) * (1 - progress) + to[i] * progress,
-  );
+  for (let i = 0; i < from.length; i++) {
+    to[i] = ((from[i] * (i % 2 ? height : width)) / 500) * (1 - progress) + to[i] * progress;
+  }
+  return to;
 }

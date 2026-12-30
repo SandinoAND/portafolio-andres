@@ -1,11 +1,29 @@
 import {
   clearancePower,
   contactCopyProgress,
+  entryProgress,
   portraitProgress,
   profileProgress,
   rowOffset,
   sceneProgress,
 } from './scenes';
+
+describe('Entrada de Proyectos', () => {
+  it('respeta el inicio de la pista, el ancla y el redondeo del scroll', () => {
+    expect(entryProgress(-10, 64, 832)).toBe(0);
+    expect(entryProgress(64, 64, 832)).toBe(0);
+    expect(entryProgress(448.49, 64, 832)).toBe(0.5);
+    expect(entryProgress(831.5, 64, 832)).toBe(1);
+    expect(entryProgress(1200, 64, 832)).toBe(1);
+  });
+
+  it('reproduce la misma posición al invertir el recorrido o saltar de sección', () => {
+    const positions = [0, 100, 300, 800, 100, 0];
+    expect(positions.map((y) => entryProgress(y, 0, 300))).toEqual([
+      0, 0.333333, 1, 1, 0.333333, 0,
+    ]);
+  });
+});
 
 describe('Entrada de Contacto', () => {
   it('escalona los cuatro bloques y completa la entrada al llegar al ancla', () => {

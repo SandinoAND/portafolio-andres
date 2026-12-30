@@ -3,6 +3,7 @@ import {
   bridgeDistance,
   contactRoute,
   contactScrollProgress,
+  contactSteps,
   contactTiming,
   contactWindow,
   monogramContour,
@@ -19,15 +20,21 @@ describe('Recorrido de Contacto', () => {
       left: 0,
       right: 1200,
     });
+    const x = new Float32Array(contactSteps + 1);
+    const y = new Float32Array(contactSteps + 1);
     for (const line of lines) {
-      const mid = line(0.5, 0);
-      expect(mid.x.every(Number.isFinite) && mid.y.every(Number.isFinite)).toBe(true);
-      expect(mid.x[0]).toBeGreaterThan(240);
-      expect(mid.charge).toBe(0);
-      const end = line(1, 0);
-      expect(end.charge).toBe(1);
-      expect(end.x[0]).toBeCloseTo(820 - 75 + 14 * 4);
-      expect(line(0, 0).x[0]).toBeCloseTo(120, 0);
+      x.fill(NaN);
+      y.fill(NaN);
+      expect(line(0.5, 0, x, y)).toBe(0);
+      expect(x.every(Number.isFinite) && y.every(Number.isFinite)).toBe(true);
+      expect(x[0]).toBeGreaterThan(240);
+      const mid = [x.slice(), y.slice()];
+      expect(line(1, 0, x, y)).toBe(1);
+      expect(x[0]).toBeCloseTo(820 - 75 + 14 * 4);
+      line(0, 0, x, y);
+      expect(x[0]).toBeCloseTo(120, 0);
+      line(0.5, 0, x, y);
+      expect([x, y]).toEqual(mid);
     }
   });
 

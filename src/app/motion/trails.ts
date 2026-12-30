@@ -1,4 +1,4 @@
-import type { bindContact } from './contact-route';
+import { type bindContact, contactSteps } from './contact-route';
 import type { FrameTrail } from './scenes';
 import { framePoints } from './geometry';
 
@@ -34,73 +34,76 @@ export function lastBand(head: number, span: number) {
   return Math.ceil((head + span) * divisions) - Math.floor(head * divisions) - 1;
 }
 
-/** Muestrea cada Bézier en píxeles de pantalla y acumula distancias para mantener
- * una velocidad uniforme incluso cuando cambia la relación de aspecto del marco.
- */
-function sample(points: number[]) {
-  const steps = 48;
-  const x = new Float32Array(8 * steps + 1);
-  const y = new Float32Array(x.length);
-  const distance = new Float32Array(x.length);
-  x[0] = points[0];
-  y[0] = points[1];
-  let n = 0;
-  for (let i = 0; i < 48; i += 6) {
-    for (let j = 1; j <= steps; j++) {
-      const t = j / steps;
-      const u = 1 - t;
-      const coordinate = (k: number) =>
-        u ** 3 * points[k] +
-        3 * t * u * u * points[k + 2] +
-        3 * t * t * u * points[k + 4] +
-        t ** 3 * points[k + 6];
-      n++;
-      x[n] = coordinate(i);
-      y[n] = coordinate(i + 1);
-      distance[n] = distance[n - 1] + Math.hypot(x[n] - x[n - 1], y[n] - y[n - 1]);
-    }
-  }
-  return sampledRoute(x, y, distance);
-}
+// Los ocho segmentos usan siempre los mismos 48 valores de t. Guardar sus
+// coeficientes con la precisión de Number antes de redondear cada muestra.
+const steps = 48;
+const weights = Array.from({ length: steps }, (_, j) => {
+  const t = (j + 1) / steps;
+  const u = 1 - t;
+  return { a: u ** 3, b: 3 * t * u * u, c: 3 * t * t * u, d: t ** 3 };
+});
 
-function sampledRoute(x: Float32Array, y: Float32Array, distance: Float32Array) {
-  const route = {
-    x,
-    y,
-    distance,
-    length: distance[distance.length - 1],
+const point = () => ({ x: 0, y: 0, cursor: 1 });
+
+function createRoute(count: number) {
+  return {
+    x: new Float32Array(count + 1),
+    y: new Float32Array(count + 1),
+    distance: new Float32Array(count + 1),
+    length: 0,
     cursor: 1,
     head: 0,
     px: 0,
     py: 0,
-  };
-  const boundaries = Array.from({ length: divisions }, (_, i) => {
-    locate(route, i / divisions);
-    return { x: route.px, y: route.py, cursor: route.cursor };
-  });
-  return {
-    ...route,
-    boundaries,
+    boundaries: Array.from({ length: divisions }, point),
     lastBand: Infinity,
-    joint: { x: 0, y: 0, cursor: 1 },
+    joint: point(),
   };
 }
 
-type Route = ReturnType<typeof sample>;
+type Route = ReturnType<typeof createRoute>;
+
+// En Contacto las muestras ya vienen espaciadas por distancia.
+function createContactRoute() {
+  const route = createRoute(contactSteps);
+  for (let j = 0; j <= contactSteps; j++) route.distance[j] = j;
+  return route;
+}
+
+/** Remuestrear sobre la misma memoria conserva la velocidad por distancia
+ * incluso cuando cambian la forma y la relación de aspecto del marco.
+ */
+function sample(route: Route, points: number[]) {
+  const { x, y, distance } = route;
+  x[0] = points[0];
+  y[0] = points[1];
+  let n = 0;
+  for (let i = 0; i < 48; i += 6) {
+    for (let j = 0; j < steps; j++) {
+      const { a, b, c, d } = weights[j];
+      n++;
+      x[n] = a * points[i] + b * points[i + 2] + c * points[i + 4] + d * points[i + 6];
+      y[n] = a * points[i + 1] + b * points[i + 3] + c * points[i + 5] + d * points[i + 7];
+      distance[n] = distance[n - 1] + Math.hypot(x[n] - x[n - 1], y[n] - y[n - 1]);
+    }
+  }
+  updateBoundaries(route);
+}
+
+function updateBoundaries(route: Route) {
+  route.length = route.distance[route.distance.length - 1];
+  route.cursor = 1;
+  for (let i = 0; i < divisions; i++) {
+    locate(route, i / divisions);
+    const boundary = route.boundaries[i];
+    boundary.x = route.px;
+    boundary.y = route.py;
+    boundary.cursor = route.cursor;
+  }
+}
 
 // Las muestras se consultan en orden desde la punta hasta la cola.
-function locate(
-  route: {
-    x: Float32Array;
-    y: Float32Array;
-    distance: Float32Array;
-    length: number;
-    cursor: number;
-    px: number;
-    py: number;
-  },
-  fraction: number,
-) {
+function locate(route: Route, fraction: number) {
   const s = (fraction % 1) * route.length;
   const { x, y, distance } = route;
   let i = route.cursor;
@@ -121,7 +124,11 @@ export function createTrails(
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  let routes: Route[] = [];
+  // Las rutas inactivas quedan disponibles para el viaje de vuelta.
+  const frameRoutes: Route[] = [];
+  const contactRoutes: Route[] = [];
+  const controls: number[] = [];
+  const routes: Route[] = [];
   let progress = 0;
   let roundness = 0;
   let reveal = 0;
@@ -162,9 +169,13 @@ export function createTrails(
     width = w;
     height = h;
     progress = t;
-    routes = Array.from({ length: extraOpacity > 0 && (!neural || circle > 0) ? 10 : 3 }, (_, i) =>
-      sample(framePoints(i, t, neural, width, height, roundness, reveal)),
-    );
+    const count = extraOpacity > 0 && (!neural || circle > 0) ? 10 : 3;
+    routes.length = count;
+    for (let i = 0; i < count; i++) {
+      const route = (frameRoutes[i] ??= createRoute(8 * steps));
+      sample(route, framePoints(i, t, neural, width, height, roundness, reveal, controls));
+      routes[i] = route;
+    }
     if (returning) repaint();
   };
 
@@ -178,22 +189,35 @@ export function createTrails(
     travel = p;
     progress = reveal = roundness = 1;
     extraOpacity = 0;
-    const samples = path.lines.map((line, i) => line(p, p === 1 ? 0 : phaseAt(i)));
-    const x = Math.floor(Math.min(...samples.map((line) => Math.min(...line.x))));
-    const y = Math.floor(Math.min(...samples.map((line) => Math.min(...line.y))));
-    width = Math.ceil(Math.max(...samples.map((line) => Math.max(...line.x)))) - x;
-    height = Math.ceil(Math.max(...samples.map((line) => Math.max(...line.y)))) - y;
-    const charge = samples.reduce((sum, line) => sum + line.charge, 0) / samples.length;
-    bounds = { x, y, width, height, charge };
-    routes = samples.map((line) => {
-      const distance = new Float32Array(line.x.length);
-      for (let j = 0; j < distance.length; j++) {
-        line.x[j] -= x;
-        line.y[j] -= y;
-        distance[j] = j;
+    let left = Infinity,
+      top = Infinity,
+      right = -Infinity,
+      bottom = -Infinity;
+    let charge = 0;
+    routes.length = path.lines.length;
+    for (let i = 0; i < path.lines.length; i++) {
+      const route = (contactRoutes[i] ??= createContactRoute());
+      routes[i] = route;
+      charge += path.lines[i](p, p === 1 ? 0 : phaseAt(i), route.x, route.y);
+      for (let j = 0; j <= contactSteps; j++) {
+        left = Math.min(left, route.x[j]);
+        top = Math.min(top, route.y[j]);
+        right = Math.max(right, route.x[j]);
+        bottom = Math.max(bottom, route.y[j]);
       }
-      return sampledRoute(line.x, line.y, distance);
-    });
+    }
+    const x = Math.floor(left);
+    const y = Math.floor(top);
+    width = Math.ceil(right) - x;
+    height = Math.ceil(bottom) - y;
+    bounds = { x, y, width, height, charge: charge / routes.length };
+    for (const route of routes) {
+      for (let j = 0; j <= contactSteps; j++) {
+        route.x[j] -= x;
+        route.y[j] -= y;
+      }
+      updateBoundaries(route);
+    }
     // Actualizar antes de que el navegador estire el bitmap del cuadro anterior.
     repaint();
     return bounds;
@@ -293,17 +317,16 @@ export function createTrails(
             const route = routes[i];
             if (b > route.lastBand) continue;
             const index = (Math.floor(route.head * divisions) + b) % divisions;
-            const from =
-              b === 0
-                ? { x: route.px, y: route.py, cursor: route.cursor }
-                : route.boundaries[index];
+            const from = route.boundaries[index];
             const to =
               b === route.lastBand ? route.joint : route.boundaries[(index + 1) % divisions];
-            ctx.moveTo(from.x, from.y);
+            if (b === 0) ctx.moveTo(route.px, route.py);
+            else ctx.moveTo(from.x, from.y);
             // Incluir los vértices originales evita cortar las curvas más cerradas.
             const limit =
               index === divisions - 1 && to.cursor === 1 ? route.x.length - 1 : to.cursor;
-            for (let j = from.cursor; j < limit; j++) ctx.lineTo(route.x[j], route.y[j]);
+            for (let j = b === 0 ? route.cursor : from.cursor; j < limit; j++)
+              ctx.lineTo(route.x[j], route.y[j]);
             ctx.lineTo(to.x, to.y);
           }
           ctx.lineWidth = coreWidth;

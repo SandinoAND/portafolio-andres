@@ -1,3 +1,13 @@
+/** De la parte superior de la pista al ancla de Proyectos. Conserva el
+ * redondeo de la posición y del progreso lineal de Anime.js onScroll.
+ */
+export function entryProgress(position: number, start: number, end: number) {
+  const y = Math.round(position);
+  if (y <= start) return 0;
+  if (y >= end) return 1;
+  return Math.round(((y - start) / (end - start)) * 1e6) / 1e6;
+}
+
 /** La sección inicial aporta la pista de scroll y el hueco de la figura. */
 export interface MotionOrigin {
   motionOrigin(): { track: HTMLElement; origin: HTMLElement; actions: HTMLElement };
