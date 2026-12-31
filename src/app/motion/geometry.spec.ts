@@ -7,6 +7,7 @@ import {
   ribbonBounds,
   ribbonSurface,
   straightBand,
+  traceRibbon,
 } from './trails';
 
 describe('Simplificación del dibujo entre dos divisiones', () => {
@@ -32,6 +33,42 @@ describe('Simplificación del dibujo entre dos divisiones', () => {
         from,
       ),
     ).toBe(false);
+  });
+});
+
+describe('Tramos de luz de la cinta', () => {
+  const draw = (xs: number[], ys: number[], start: number, end: number) => {
+    const points: number[][] = [];
+    const ctx = { lineTo: (x: number, y: number) => points.push([x, y]) };
+    const route = { x: Float32Array.from(xs), y: Float32Array.from(ys) };
+    const last = end % (xs.length - 1);
+    traceRibbon(ctx, route, start + 1, end, xs[start], ys[start], xs[last], ys[last]);
+    return points;
+  };
+
+  it('respeta la tolerancia y conserva el extremo exacto del degradado', () => {
+    const xs = [0, 1, 2, 3, 0];
+    expect(draw(xs, [0, 0.07, 0, 0, 0], 0, 3)).toEqual([[3, 0]]);
+    expect(draw(xs, [0, 0.08, 0, 0, 0], 0, 3)[0][0]).toBe(1);
+  });
+
+  it('conserva los cambios de sentido y los extremos coincidentes', () => {
+    expect(draw([0, 5, 1, 4, 0], [0, 0, 0, 0, 0], 0, 3)).toEqual([
+      [5, 0],
+      [1, 0],
+      [4, 0],
+    ]);
+    expect(draw([0, 5, 0], [0, 1, 0], 0, 2)).toEqual([
+      [5, 1],
+      [0, 0],
+    ]);
+  });
+
+  it('cruza el cierre de la curva sin cortar la esquina ni repetir el origen', () => {
+    expect(draw([0, 1, 1, 0, 0], [0, 0, 1, 1, 0], 3, 5)).toEqual([
+      [0, 0],
+      [1, 0],
+    ]);
   });
 });
 

@@ -150,7 +150,7 @@ function createContactRoute() {
 /** Remuestrear sobre la misma memoria conserva la velocidad por distancia
  * incluso cuando cambian la forma y la relación de aspecto del marco.
  */
-function sample(route: Route, points: number[]) {
+function sample(route: Route, points: number[], ribbon: boolean) {
   const { x, y, distance } = route;
   x[0] = points[0];
   y[0] = points[1];
@@ -166,10 +166,10 @@ function sample(route: Route, points: number[]) {
       distance[n] = distance[n - 1] + Math.sqrt(dx * dx + dy * dy);
     }
   }
-  updateBoundaries(route);
+  updateBoundaries(route, ribbon);
 }
 
-function updateBoundaries(route: Route) {
+function updateBoundaries(route: Route, ribbon = false) {
   route.length = route.distance[route.distance.length - 1];
   route.cursor = 1;
   for (let i = 0; i < divisions; i++) {
@@ -179,10 +179,61 @@ function updateBoundaries(route: Route) {
     boundary.y = route.py;
     boundary.cursor = route.cursor;
   }
+  if (ribbon) return;
   for (let i = 0; i < divisions; i++) {
     const from = route.boundaries[i];
     from.straight = straightBand(route.x, route.y, from, route.boundaries[(i + 1) % divisions]);
   }
+}
+
+/** Douglas-Peucker sobre un tramo de luz uniforme. La distancia al segmento
+ * (incluidos sus extremos) conserva los pliegues y las vueltas cerradas.
+ * El índice final es exclusivo y puede pasar por el origen de la curva. */
+export function traceRibbon(
+  ctx: Pick<CanvasRenderingContext2D, 'lineTo'>,
+  route: Pick<Route, 'x' | 'y'>,
+  first: number,
+  end: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const lengthSquared = dx * dx + dy * dy;
+  // Comparar las distancias al cuadrado en la misma escala, sin dividir
+  // por la longitud en cada muestra. Si el tramo se cierra, medir al origen.
+  const scale = lengthSquared || 1;
+  const period = route.x.length - 1;
+  let farthest = 0.075 ** 2 * scale;
+  let split = -1;
+  for (let j = first; j < end; j++) {
+    const i = j >= period ? j - period : j;
+    const x = route.x[i] - ax;
+    const y = route.y[i] - ay;
+    const dot = x * dx + y * dy;
+    let squared: number;
+    if (dot <= 0) squared = (x * x + y * y) * scale;
+    else if (dot >= lengthSquared) squared = ((x - dx) ** 2 + (y - dy) ** 2) * scale;
+    else {
+      const cross = x * dy - y * dx;
+      squared = cross * cross;
+    }
+    if (squared > farthest) {
+      farthest = squared;
+      split = j;
+    }
+  }
+  if (split < 0) {
+    ctx.lineTo(bx, by);
+    return;
+  }
+  const index = split >= period ? split - period : split;
+  const x = route.x[index];
+  const y = route.y[index];
+  traceRibbon(ctx, route, first, split, ax, ay, x, y);
+  traceRibbon(ctx, route, split + 1, end, x, y, bx, by);
 }
 
 // Las muestras se consultan en orden desde la punta hasta la cola.
@@ -208,6 +259,9 @@ export function createTrails(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const edges = frameEdges(canvas);
+  // En las pruebas de WebKit compensa reducir los segmentos enviados al
+  // Canvas. En Chromium el cálculo adicional cuesta más que dibujarlos.
+  const simplifyRibbon = navigator.vendor === 'Apple Computer, Inc.' && devicePixelRatio > 1;
   // Las rutas inactivas quedan disponibles para el viaje de vuelta.
   const frameRoutes: Route[] = [];
   const contactRoutes: Route[] = [];
@@ -270,7 +324,11 @@ export function createTrails(
     routes.length = count;
     for (let i = 0; i < count; i++) {
       const route = (frameRoutes[i] ??= createRoute(8 * steps));
-      sample(route, framePoints(i, t, neural, width, height, roundness, reveal, controls));
+      sample(
+        route,
+        framePoints(i, t, neural, width, height, roundness, reveal, controls),
+        simplifyRibbon && t > 0 && t < 1 && !circle,
+      );
       routes[i] = route;
     }
     if (returning) repaint();
@@ -453,8 +511,30 @@ export function createTrails(
           for (let i = start; i < end; i++) {
             const route = routes[i];
             const head = Math.floor(route.head * divisions);
-            // En la cinta las bandas de igual intensidad forman un solo
-            // camino por estela. Conservar los cortes del marco y del SVG.
+            // La punta puede partir una banda. Recorrer las muestras desde su
+            // posición exacta hasta el siguiente cambio de intensidad.
+            if (join && simplifyRibbon) {
+              if (!ink) ctx.beginPath();
+              ink = true;
+              const from = route.boundaries[(head + first) % divisions];
+              const to = route.boundaries[(head + last) % divisions];
+              const x = first ? from.x : route.px;
+              const y = first ? from.y : route.py;
+              const wrap = head + first < divisions && head + last >= divisions;
+              ctx.moveTo(x, y);
+              traceRibbon(
+                ctx,
+                route,
+                first ? from.cursor : route.cursor,
+                to.cursor + (wrap ? route.x.length - 1 : 0),
+                x,
+                y,
+                to.x,
+                to.y,
+              );
+              continue;
+            }
+            // Conservar los cortes del marco y del SVG.
             for (let b = first; b < last; b++) {
               if (b > route.lastBand) continue;
               const index = (head + b) % divisions;

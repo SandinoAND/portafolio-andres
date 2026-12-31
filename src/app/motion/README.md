@@ -73,9 +73,18 @@ el selector conservan todas las muestras porque pueden cortar una división.
 
 En la entrada, `solidBands` agrupa los tramos de intensidad constante en un
 trazado para el núcleo y otro para el halo. En el resto del degradado se
-evalúa la luz en el centro de cada par de bandas, sin cambiar los vértices.
-Mientras la cinta cambia de forma, los segmentos consecutivos de una misma
-estela con la misma intensidad comparten un camino. Al completarse el marco
+evalúa la luz en el centro de cada par de bandas.
+En pantallas de más de 1× cuyo navegador declara a Apple como proveedor,
+`traceRibbon` sustituye la prueba de rectitud por banda durante la transformación.
+Es una selección de rendimiento, no una detección exacta del motor. WebKit
+mejoró al enviar menos segmentos y Chrome con CPU limitada empeoró al calcular
+la simplificación. Los demás navegadores mantienen el trazado anterior.
+Se aplica Douglas-Peucker a las muestras de cada tramo de intensidad
+uniforme, con un margen de 0,075 px CSS respecto a la polilínea original.
+La punta y los extremos del tramo se conservan. Si el tramo cruza el origen,
+los índices siguen hasta la primera muestra de la vuelta siguiente y continúan
+sin interrumpir el trazo. El cálculo de distancias usa todas las muestras.
+Al completarse el marco
 se vuelven a separar para que cada franja pueda descartar los tramos lejanos.
 La apertura desde el SVG, el retrato y Contacto conservan sus bandas individuales.
 
