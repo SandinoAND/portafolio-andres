@@ -2,6 +2,23 @@ import { edgeBoxes, touchesEdge } from './frame-edges';
 import { frameIntensity, solidBands } from './trails';
 
 describe('Dibujo del marco', () => {
+  it('mantiene el grosor de las franjas al crecer y decrecer la ficha', () => {
+    for (const [width, height] of [
+      [706, 1178],
+      [816, 1517],
+      [735, 1271],
+      [706, 1178],
+    ]) {
+      const [top, bottom, left, right] = edgeBoxes(width, height, 2);
+      expect([top.height, bottom.height, left.width, right.width]).toEqual([104, 104, 80, 80]);
+      expect(top.width).toBe(width);
+      expect(bottom.bottom).toBe(height);
+      expect(right.right).toBe(width);
+      expect(left.bottom).toBe(bottom.top);
+      expect(right.bottom).toBe(bottom.top);
+    }
+  });
+
   it('comparte el corte con sus dos franjas y descarta los lados opuestos', () => {
     const touches = (edge: number) => touchesEdge(edge, 384, 734, 15, 31, 15, 49);
     expect([0, 1, 2, 3].map(touches)).toEqual([true, false, true, false]);

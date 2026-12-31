@@ -24,6 +24,13 @@ mediante los contratos de [scenes.ts](scenes.ts).
   `--selector-row` en el selector de [projects.css](../projects/projects.css).
   Solo la fila horizontal recibe `translate`. Al volver a la columna lateral
   o activar movimiento reducido se elimina la traslación en línea.
+  En esa fila, `--entry-distance` adelanta el inicio de `sticky` de la ficha y
+  del marco hasta el inicio de la pista. El espacio posterior compensa el margen
+  negativo sin mover el ancla de Proyectos ni Sobre mí. `entryOffset` devuelve
+  la distancia que falta hasta el ancla, incluidas las fracciones de píxel.
+  Si el scroll nativo avanza entre dos actualizaciones, el marco, la fila y la
+  ficha permanecen juntos en su última posición. Al invertir el gesto se usa
+  el mismo cálculo, sin interpolación temporal.
 - [scenes.ts](scenes.ts) separa el desplazamiento horizontal, la transformación
   de la figura y la entrada de las tarjetas. El recorrido se invierte al subir.
 - [geometry.ts](geometry.ts) convierte la cinta en tres contornos. La variante
@@ -55,14 +62,16 @@ trazado para el núcleo y otro para el halo. En el resto del degradado se
 evalúa la luz en el centro de cada par de bandas, sin cambiar los vértices.
 La apertura desde el SVG, el retrato y Contacto conservan sus bandas individuales.
 
-### Marco estable
+### Marco rectangular
 
-Con densidad superior a 1× y tras un dibujo rectangular sin cambios de geometría, [frame-edges.ts](frame-edges.ts)
-distribuye el perímetro entre cuatro Canvas auxiliares. Las esquinas quedan enteras
+Con densidad superior a 1×, [frame-edges.ts](frame-edges.ts) distribuye el perímetro
+entre cuatro Canvas auxiliares desde que la cinta forma el rectángulo, incluso
+mientras crece o se contrae. El lienzo completo conserva su tamaño anterior
+hasta que vuelve a usarse. Solo cambia la dimensión de cada franja que sigue
+el crecimiento del marco. Las esquinas quedan enteras
 en las franjas superior e inferior. La división se calcula en píxeles del bitmap.
 Cada contexto usa la misma posición de las puntas y desplaza el origen para
-recortar el dibujo. Solo se reserva memoria para esas franjas al utilizarlas por
-primera vez. Se reutilizan al regresar y se conservan mientras exista el componente.
+recortar el dibujo. Se reutilizan los cuatro contextos al regresar.
 
 El lienzo principal cubre toda la animación a 1×, los cambios de forma, la entrada desde el SVG y el
 cambio circular de tema. También sirve de respaldo si falla algún contexto

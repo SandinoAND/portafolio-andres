@@ -9,6 +9,7 @@ import { createTrails } from './trails';
 import {
   clearancePower,
   contactCopyProgress,
+  entryOffset,
   entryProgress,
   type MotionFooter,
   portraitProgress,
@@ -82,6 +83,7 @@ export class MotionService {
     };
     let entryStart = 0;
     let entryEnd = 0;
+    let entryDistance = 0;
     let stop: (() => void) | undefined;
 
     const measure = () => {
@@ -102,7 +104,14 @@ export class MotionService {
       const height = box.height;
       // offsetTop redondea a píxeles enteros y puede separar el SVG del lienzo.
       const top = box.top - stage.offsetParent!.getBoundingClientRect().top - inset;
-      // La capa acompaña a la sección en el flujo normal.
+      // Con el selector en fila, anclar las dos capas desde la pista. Así
+      // el scroll nativo no arrastra el marco entre dos eventos de scroll.
+      entryDistance =
+        selectorRow && motion.matches ? Math.max(0, bounds.top - trackTop - insetTop) : 0;
+      for (const element of [section, layer]) {
+        if (entryDistance) element.style.setProperty('--entry-distance', `${entryDistance}px`);
+        else element.style.removeProperty('--entry-distance');
+      }
       layer.style.top = `${bounds.top - parent.top}px`;
       layer.style.height = `${bounds.height}px`;
 
@@ -306,13 +315,14 @@ export class MotionService {
         const initial = panelBottom - (available + height) / 2;
         const targetY =
           distance <= 0 ? 0 : centered - initial * (1 - circle) + (resting - centered) * settle;
+        const offset = entryOffset(position, entryStart, entryDistance);
         const frameY =
           state.exit > 0
             ? Math.max(
                 bottom - available + margin - overflow,
                 Math.min(targetY, bottom - h - margin),
               )
-            : y;
+            : y + offset;
         if (contact && trails && state.contact > 0 && photo === 1) {
           const box = trails.toContact(contact, state.contact);
           mark.style.setProperty('--charge', String(box.charge));
@@ -339,7 +349,7 @@ export class MotionService {
         if (stage.inert !== hidden) stage.inert = hidden;
         // En móvil la fila sigue el borde superior una vez formado el marco.
         if (selectorRow)
-          selector.style.translate = `${100 * rowOffset(p, reveal)}vw ${Math.min(0, y)}px`;
+          selector.style.translate = `${100 * rowOffset(p, reveal)}vw ${Math.min(0, y) + offset}px`;
         // La ficha sigue el centro y la escala del marco en los dos tramos.
         // Reservar las esquinas al redondearse el contorno.
         const scale =
@@ -356,7 +366,7 @@ export class MotionService {
         if (section.inert !== entering) section.inert = entering;
         // El recorte puede ocultar toda la ficha aunque el observador
         // todavía detecte el video dentro de la ventana.
-        setDemoState(p, card > 0);
+        setDemoState(p, card > 0, selectorRow);
       };
 
       // Tab puede centrar el último botón más allá de la pausa sticky y
@@ -415,6 +425,8 @@ export class MotionService {
         animation.revert();
         track.classList.remove('moving');
         section.classList.remove('entering', 'leaving');
+        section.style.removeProperty('--entry-distance');
+        layer.style.removeProperty('--entry-distance');
         selector.style.removeProperty('translate');
         content.style.removeProperty('--entry');
         content.style.removeProperty('transform');

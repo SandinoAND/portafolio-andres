@@ -1,6 +1,7 @@
 import {
   clearancePower,
   contactCopyProgress,
+  entryOffset,
   entryProgress,
   portraitProgress,
   profileProgress,
@@ -9,6 +10,16 @@ import {
 } from './scenes';
 
 describe('Entrada de Proyectos', () => {
+  it('conserva la trayectoria al adelantar sticky incluso con anclas fraccionarias', () => {
+    const start = 124;
+    const distance = 393.90625;
+    for (const y of [0, start, 300.5, 517.90625, 580, 300.5, 0]) {
+      const pinned = Math.max(0, start - y);
+      expect(pinned + entryOffset(y, start, distance)).toBe(Math.max(0, start + distance - y));
+      expect(entryOffset(y, start, 0)).toBe(0);
+    }
+  });
+
   it('respeta el inicio de la pista, el ancla y el redondeo del scroll', () => {
     expect(entryProgress(-10, 64, 832)).toBe(0);
     expect(entryProgress(64, 64, 832)).toBe(0);

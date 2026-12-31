@@ -163,7 +163,10 @@ Los demás símbolos proceden de [Simple Icons](https://simpleicons.org/) y
 [Wompi](https://wompi.co/es/co/desarrolladores/recursos-graficos).
 
 [project-demo.ts](../project-card/project-demo/project-demo.ts) asigna el MP4
-cuando la demo se acerca a la ventana después del 72 % de la transición.
+cuando la demo se acerca a la ventana desde el 72 % de la transición con
+selector lateral. Si las miniaturas entran en fila, espera al 95 % para que
+la apertura del MP4 no coincida con el barrido horizontal. El póster sigue
+visible hasta que comienza la reproducción. Al volver se reutiliza el video.
 El margen de carga es de 160 px bajo la ventana y se puede ajustar en
 `nearObserver`. La reproducción requiere que la entrada alcance el 95 %,
 que la demo se vea debajo de la barra y que la pestaña esté visible. Al cerrar

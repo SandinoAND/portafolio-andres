@@ -71,10 +71,12 @@ export class Projects implements MotionTarget {
       selector: this.selector().nativeElement,
       stage: this.stage().nativeElement,
       content: this.content().nativeElement,
-      setDemoState: (progress: number, cardVisible: boolean) => {
-        // Fracción de la transición (0 a 1) a partir de la cual preparar la demo.
-        this.entryNear.set(cardVisible && progress >= 0.72);
-        this.entryReady.set(cardVisible && progress >= 0.95);
+      setDemoState: (progress: number, cardVisible: boolean, selectorRow = false) => {
+        // En móvil, abrir el MP4 durante el barrido de las miniaturas
+        // interrumpe el gesto incluso antes de llamar a play().
+        const ready = cardVisible && progress >= 0.95;
+        this.entryNear.set(selectorRow ? ready : cardVisible && progress >= 0.72);
+        this.entryReady.set(ready);
       },
       bindFrame: (draw?: DrawFrame) => {
         this.finish?.();

@@ -6,6 +6,7 @@
 }
 .hold {
   position: sticky;
+  margin-top: calc(-1 * var(--entry-distance, 0px));
   top: var(--bar-height);
   height: calc(100% - var(--project-pause));
 }

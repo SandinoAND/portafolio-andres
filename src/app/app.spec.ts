@@ -67,6 +67,22 @@ describe('App', () => {
     expect(instagram?.getAttribute('href')).toBe(contact.instagram || null);
   });
 
+  it('espera al final del barrido de la fila para preparar la demo', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const projects = fixture.debugElement.query(By.directive(Projects)).injector.get(Projects);
+    const demo = fixture.debugElement.query(By.directive(ProjectDemo)).injector.get(ProjectDemo);
+    const { setDemoState } = projects.motionTarget();
+    for (const row of [true, false]) {
+      for (const p of [0.71, 0.72, 0.94, 0.95, 1, 0.8]) {
+        setDemoState(p, true, row);
+        fixture.detectChanges();
+        expect(demo.warm()).toBe(p >= (row ? 0.95 : 0.72));
+        expect(demo.active()).toBe(p >= 0.95);
+      }
+    }
+  });
+
   it('desactiva la demo al ocultar la ficha y reutiliza el video al regresar', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

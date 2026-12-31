@@ -36,7 +36,7 @@ export function edgeBoxes(width: number, height: number, ratio: number) {
   ];
 }
 
-/** Reutiliza cuatro superficies solo para el marco quieto. Si falta un
+/** Reutiliza cuatro superficies para el marco rectangular. Si falta un
  * contexto se conserva el lienzo completo. Todas comparten el mismo reloj. */
 export function frameEdges(canvas: HTMLCanvasElement) {
   const surface = canvas.parentElement!;
@@ -54,8 +54,10 @@ export function frameEdges(canvas: HTMLCanvasElement) {
       if (!boxes.length) return;
       boxes.forEach((box, i) => {
         const edge = edges[i];
-        edge.width = box.width;
-        edge.height = box.height;
+        // Cada asignación borra el bitmap. Al crecer el marco solo cambia
+        // el ancho de las tapas y el alto de los laterales.
+        if (edge.width !== box.width) edge.width = box.width;
+        if (edge.height !== box.height) edge.height = box.height;
         edge.style.left = `${(100 * box.x) / width}%`;
         edge.style.top = `${(100 * box.y) / height}%`;
         edge.style.width = `${(100 * box.width) / width}%`;

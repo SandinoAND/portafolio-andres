@@ -1,8 +1,12 @@
-/* El espacio posterior limita la pausa sin capturar rueda ni gestos. */
+/* Conservar el ancla y la altura de la sección al adelantar el inicio
+   de sticky. El margen negativo debe quedar dentro de la sección. */
+section {
+  display: flow-root;
+}
 section::after {
   content: '';
   display: block;
-  height: var(--project-pause);
+  height: calc(var(--project-pause) + var(--entry-distance, 0px));
 }
 .portfolio-section {
   /* Referencia de offsetTop para el marco compartido con la portada. */
@@ -12,6 +16,7 @@ section::after {
   padding: var(--space) max(2rem, 4vw);
   max-width: 116rem;
   margin: auto;
+  margin-top: calc(-1 * var(--entry-distance, 0px));
 }
 /* Al salir, las estelas pasan por detrás de la ficha para mantenerla legible. */
 .leaving .portfolio-section {

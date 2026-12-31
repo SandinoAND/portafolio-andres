@@ -8,6 +8,12 @@ export function entryProgress(position: number, start: number, end: number) {
   return Math.round(((y - start) / (end - start)) * 1e6) / 1e6;
 }
 
+/** Distancia al ancla que ya no recorre el contenedor al adelantar sticky.
+ * Antes de la pista se compensa todo el margen y durante la pausa, nada. */
+export function entryOffset(position: number, start: number, distance: number) {
+  return Math.max(0, distance - Math.max(0, position - start));
+}
+
 /** La sección inicial aporta la pista de scroll y el hueco de la figura. */
 export interface MotionOrigin {
   motionOrigin(): { track: HTMLElement; origin: HTMLElement; actions: HTMLElement };
@@ -29,7 +35,7 @@ export interface MotionTarget {
     selector: HTMLElement;
     stage: HTMLElement;
     content: HTMLElement;
-    setDemoState: (entryProgress: number, cardVisible: boolean) => void;
+    setDemoState: (entryProgress: number, cardVisible: boolean, selectorRow?: boolean) => void;
     bindFrame: (draw?: DrawFrame) => void;
   };
 }

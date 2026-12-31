@@ -164,7 +164,6 @@ export function createTrails(
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const edges = frameEdges(canvas);
-  let stable = false;
   // Las rutas inactivas quedan disponibles para el viaje de vuelta.
   const frameRoutes: Route[] = [];
   const contactRoutes: Route[] = [];
@@ -199,7 +198,6 @@ export function createTrails(
     )
       return;
     const returning = !!contact;
-    stable = false;
     contact = undefined;
     travel = 0;
     reveal = photo;
@@ -278,41 +276,38 @@ export function createTrails(
     if (last && !moving) elapsed += Math.min(100, time - last) / 1000;
     last = time;
     const ratio = Math.min(devicePixelRatio, 2);
-    // Conservar el bitmap en pasos pequeños del scroll. Cada cambio de tamaño
-    // borra el contexto, así que solo hay que limpiar si se reutiliza.
-    const cw = canvasExtent(width, ratio);
-    const ch = canvasExtent(height, ratio);
-    const resizeWidth = canvas.width !== cw;
-    const resizeHeight = canvas.height !== ch;
-    if (resizeWidth) canvas.width = cw;
-    if (resizeHeight) canvas.height = ch;
-    // La parte dibujada debe ocupar el 100 % del marco incluso si Anime.js
-    // cambia el tamaño después de pintar y antes de mostrar el fotograma.
     const usedWidth = Math.round((width + 24) * ratio);
     const usedHeight = Math.round((height + 24) * ratio);
-    if (resizeWidth || drawnWidth !== usedWidth) {
-      canvas.style.width = `${(100 * cw) / usedWidth}%`;
-      drawnWidth = usedWidth;
-    }
-    if (resizeHeight || drawnHeight !== usedHeight) {
-      canvas.style.height = `${(100 * ch) / usedHeight}%`;
-      drawnHeight = usedHeight;
-    }
     const circle = themeCircle();
     // A 1× el coste de recorrer cuatro contextos supera el ahorro de píxeles.
-    // Solo usar las franjas tras dos dibujos con la misma geometría a alta densidad.
+    // Desde que las esquinas son rectangulares, el centro ya está vacío
+    // aunque el marco siga creciendo. No redimensionar el lienzo oculto.
     const rectangle = ratio > 1 && progress === 1 && !contact && !roundness && !arriving && !circle;
-    const strips =
-      stable && rectangle && !resizeWidth && !resizeHeight
-        ? edges(usedWidth, usedHeight, ratio)
-        : undefined;
-    stable = rectangle;
+    const strips = rectangle ? edges(usedWidth, usedHeight, ratio) : undefined;
     canvas.parentElement!.classList.toggle('perimeter', !!strips);
-    if (!strips && !resizeWidth && !resizeHeight) {
-      ctx.resetTransform();
-      ctx.clearRect(0, 0, cw, ch);
+    if (!strips) {
+      // Cada cambio de tamaño borra el contexto. Limpiar solo si se reutiliza.
+      const cw = canvasExtent(width, ratio);
+      const ch = canvasExtent(height, ratio);
+      const resizeWidth = canvas.width !== cw;
+      const resizeHeight = canvas.height !== ch;
+      if (resizeWidth) canvas.width = cw;
+      if (resizeHeight) canvas.height = ch;
+      // Ajustar la zona dibujada al marco sin estirar la reserva del bitmap.
+      if (resizeWidth || drawnWidth !== usedWidth) {
+        canvas.style.width = `${(100 * cw) / usedWidth}%`;
+        drawnWidth = usedWidth;
+      }
+      if (resizeHeight || drawnHeight !== usedHeight) {
+        canvas.style.height = `${(100 * ch) / usedHeight}%`;
+        drawnHeight = usedHeight;
+      }
+      if (!resizeWidth && !resizeHeight) {
+        ctx.resetTransform();
+        ctx.clearRect(0, 0, cw, ch);
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 12 * ratio, 12 * ratio);
     }
-    ctx.setTransform(ratio, 0, 0, ratio, 12 * ratio, 12 * ratio);
     const night = dark();
     // Pulso de 4 s, hasta un 12 % de grosor adicional al cerrar el círculo.
     const pulse = 0.06 * (1 - Math.cos((elapsed * Math.PI) / 2)) * reveal ** 8;
