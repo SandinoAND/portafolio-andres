@@ -1,11 +1,8 @@
-/** De la parte superior de la pista al ancla de Proyectos. Conserva el
- * redondeo de la posición y del progreso lineal de Anime.js onScroll.
- */
+/** Mantener los pasos fraccionarios del gesto hasta el ancla de Proyectos. */
 export function entryProgress(position: number, start: number, end: number) {
-  const y = Math.round(position);
-  if (y <= start) return 0;
-  if (y >= end) return 1;
-  return Math.round(((y - start) / (end - start)) * 1e6) / 1e6;
+  if (position <= start) return 0;
+  if (position >= end) return 1;
+  return Math.round(((position - start) / (end - start)) * 1e6) / 1e6;
 }
 
 /** Distancia al ancla que ya no recorre el contenedor al adelantar sticky.

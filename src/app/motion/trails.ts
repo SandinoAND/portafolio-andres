@@ -14,8 +14,7 @@ const glowIntensity = 1;
 const divisions = 128;
 
 /** Reserva en píxeles físicos. El margen de 12 px por lado incluye el halo. */
-export function canvasExtent(size: number, ratio: number) {
-  const block = 64;
+export function canvasExtent(size: number, ratio: number, block = 64) {
   return Math.ceil(((size + 24) * ratio) / block) * block;
 }
 
@@ -98,6 +97,32 @@ function createRoute(count: number) {
 
 type Route = ReturnType<typeof createRoute>;
 
+/** Acotar solo la cinta en transformación. Los extremos de los segmentos
+ * incluyen todas las muestras y los 12 px exteriores cubren el halo. */
+export function ribbonBounds(routes: ReadonlyArray<Pick<Route, 'x' | 'y'>>, ratio: number) {
+  let left = Infinity,
+    top = Infinity,
+    right = -Infinity,
+    bottom = -Infinity;
+  for (const { x, y } of routes) {
+    for (let i = 0; i < x.length; i++) {
+      left = Math.min(left, x[i]);
+      top = Math.min(top, y[i]);
+      right = Math.max(right, x[i]);
+      bottom = Math.max(bottom, y[i]);
+    }
+  }
+  const x = Math.max(0, Math.floor(left * ratio));
+  const y = Math.max(0, Math.floor(top * ratio));
+  return {
+    ratio,
+    x,
+    y,
+    width: canvasExtent(right - x / ratio, ratio, 8),
+    height: canvasExtent(bottom - y / ratio, ratio, 8),
+  };
+}
+
 // En Contacto las muestras ya vienen espaciadas por distancia.
 function createContactRoute() {
   const route = createRoute(contactSteps);
@@ -119,7 +144,9 @@ function sample(route: Route, points: number[]) {
       n++;
       x[n] = a * points[i] + b * points[i + 2] + c * points[i + 4] + d * points[i + 6];
       y[n] = a * points[i + 1] + b * points[i + 3] + c * points[i + 5] + d * points[i + 7];
-      distance[n] = distance[n - 1] + Math.hypot(x[n] - x[n - 1], y[n] - y[n - 1]);
+      const dx = x[n] - x[n - 1];
+      const dy = y[n] - y[n - 1];
+      distance[n] = distance[n - 1] + Math.sqrt(dx * dx + dy * dy);
     }
   }
   updateBoundaries(route);
@@ -183,6 +210,8 @@ export function createTrails(
   let request = 0;
   let drawnWidth = 0;
   let drawnHeight = 0;
+  let ribbon: ReturnType<typeof ribbonBounds> | undefined;
+  canvas.style.removeProperty('translate');
   let travel = 0;
   let contact: ReturnType<typeof bindContact> | undefined;
   let bounds = { x: 0, y: 0, width: 0, height: 0, charge: 0 };
@@ -198,6 +227,7 @@ export function createTrails(
     )
       return;
     const returning = !!contact;
+    ribbon = undefined;
     contact = undefined;
     travel = 0;
     reveal = photo;
@@ -287,8 +317,20 @@ export function createTrails(
     canvas.parentElement!.classList.toggle('perimeter', !!strips);
     if (!strips) {
       // Cada cambio de tamaño borra el contexto. Limpiar solo si se reutiliza.
-      const cw = canvasExtent(width, ratio);
-      const ch = canvasExtent(height, ratio);
+      // Al detener el gesto las puntas siguen recorriendo las mismas curvas.
+      // Reutilizar los límites hasta que cambien la geometría o la densidad.
+      const cropRibbon =
+        ratio > 1 && progress > 0 && progress < 1 && !circle && !contact && !arriving;
+      if (cropRibbon && ribbon?.ratio !== ratio) {
+        ribbon = ribbonBounds(routes, ratio);
+        canvas.style.translate = `${(100 * ribbon.x) / ribbon.width}% ${(100 * ribbon.y) / ribbon.height}%`;
+      } else if (!cropRibbon && canvas.style.translate) {
+        canvas.style.removeProperty('translate');
+        ribbon = undefined;
+      }
+      const crop = cropRibbon ? ribbon : undefined;
+      const cw = crop?.width ?? canvasExtent(width, ratio);
+      const ch = crop?.height ?? canvasExtent(height, ratio);
       const resizeWidth = canvas.width !== cw;
       const resizeHeight = canvas.height !== ch;
       if (resizeWidth) canvas.width = cw;
@@ -306,7 +348,14 @@ export function createTrails(
         ctx.resetTransform();
         ctx.clearRect(0, 0, cw, ch);
       }
-      ctx.setTransform(ratio, 0, 0, ratio, 12 * ratio, 12 * ratio);
+      ctx.setTransform(
+        ratio,
+        0,
+        0,
+        ratio,
+        12 * ratio - (crop?.x ?? 0),
+        12 * ratio - (crop?.y ?? 0),
+      );
     }
     const night = dark();
     // Pulso de 4 s, hasta un 12 % de grosor adicional al cerrar el círculo.
@@ -361,36 +410,40 @@ export function createTrails(
         // Conservar todos los cortes de la unión al SVG, el retrato y Contacto.
         const batch = !arriving && !contact && !roundness;
         const solid = batch ? solidBands(progress, bands) : 1;
-        let first = 0;
-        let ink = false;
-        for (let b = 0; b < count; b++) {
+        const join = batch && progress > 0 && progress < 1;
+        for (let first = 0; first < count;) {
+          const last = Math.min(count, first === 0 ? solid : first + (batch ? 2 : 1));
+          let ink = false;
           for (let i = start; i < end; i++) {
             const route = routes[i];
-            if (b > route.lastBand) continue;
-            const index = (Math.floor(route.head * divisions) + b) % divisions;
-            const from = route.boundaries[index];
-            const to =
-              b === route.lastBand ? route.joint : route.boundaries[(index + 1) % divisions];
-            if (edge >= 0 && !touchesEdge(edge, width, height, from.x, from.y, to.x, to.y))
-              continue;
-            if (!ink) ctx.beginPath();
-            ink = true;
-            if (b === 0) ctx.moveTo(route.px, route.py);
-            else ctx.moveTo(from.x, from.y);
-            // La punta y la unión con el selector pueden cortar una banda.
-            if (!from.straight || b === 0 || b === route.lastBand) {
-              const limit =
-                index === divisions - 1 && to.cursor === 1 ? route.x.length - 1 : to.cursor;
-              for (let j = b === 0 ? route.cursor : from.cursor; j < limit; j++)
-                ctx.lineTo(route.x[j], route.y[j]);
+            const head = Math.floor(route.head * divisions);
+            // En la cinta las bandas de igual intensidad forman un solo
+            // camino por estela. Conservar los cortes del marco y del SVG.
+            for (let b = first; b < last; b++) {
+              if (b > route.lastBand) continue;
+              const index = (head + b) % divisions;
+              const from = route.boundaries[index];
+              const to =
+                b === route.lastBand ? route.joint : route.boundaries[(index + 1) % divisions];
+              if (edge >= 0 && !touchesEdge(edge, width, height, from.x, from.y, to.x, to.y))
+                continue;
+              if (!ink) ctx.beginPath();
+              ink = true;
+              if (b === 0) ctx.moveTo(route.px, route.py);
+              else if (!join || b === first) ctx.moveTo(from.x, from.y);
+              // La punta y la unión con el selector pueden cortar una banda.
+              if (!from.straight || b === 0 || b === route.lastBand) {
+                const limit =
+                  index === divisions - 1 && to.cursor === 1 ? route.x.length - 1 : to.cursor;
+                for (let j = b === 0 ? route.cursor : from.cursor; j < limit; j++)
+                  ctx.lineTo(route.x[j], route.y[j]);
+              }
+              ctx.lineTo(to.x, to.y);
             }
-            ctx.lineTo(to.x, to.y);
           }
-          if (b + 1 < solid || (batch && b >= solid && first === b && b + 1 < count)) continue;
-          const middle = (first + b) / 2;
-          first = b + 1;
+          const middle = (first + last - 1) / 2;
+          first = last;
           if (!ink) continue;
-          ink = false;
           const u = Math.max(0, (middle / bands - 0.45 * progress) / (1 - 0.45 * progress));
           const fade =
             progress === 1 ? frameIntensity(middle / divisions) : 1 - u * u * (3 - 2 * u);

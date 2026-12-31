@@ -16,7 +16,9 @@ mediante los contratos de [scenes.ts](scenes.ts).
   y el encuadre con rueda. `entryProgress` va del inicio de la pista al ancla
   de Proyectos, que coincide con el final de la pista menos la altura de la
   ventana gracias al margen de `.moving` en [cover.css](../cover/cover.css).
-  El servicio mide estos extremos al cambiar el tamaño. Al desplazarse,
+  El servicio mide estos extremos al cambiar el tamaño. La posición del gesto
+  conserva las fracciones de píxel para que el avance no salte entre enteros.
+  Al desplazarse,
   `animation.seek` actualiza el progreso lineal de Anime.js antes del dibujo
   del Canvas. El reloj de las puntas sigue activo al detenerse a medio camino.
   Cada actualización reutiliza la posición del scroll leída antes de cambiar
@@ -41,7 +43,13 @@ mediante los contratos de [scenes.ts](scenes.ts).
   o el progreso de la forma.
   El tamaño de dibujo incluye 12 px a cada lado para el halo. `canvasExtent`
   reserva el bitmap en bloques de 64 píxeles por eje, con la misma densidad
-  de dibujo (hasta 2×). La zona dibujada se ajusta al marco mediante porcentajes
+  de dibujo (hasta 2×). Durante la transformación de la cinta a más de 1×,
+  `ribbonBounds` calcula el rectángulo que contiene las muestras de todas las
+  curvas y sus halos. Usa bloques de 8 píxeles y desplaza el origen en píxeles
+  físicos enteros. El desplazamiento CSS inverso mantiene el dibujo en su lugar.
+  Los límites se reutilizan si el gesto se detiene. Al volver a Inicio, al cambiar
+  de tema y al usar el lienzo completo en las demás secciones se quita el ajuste.
+  La zona dibujada se ajusta al marco mediante porcentajes
   y `.surface` recorta la reserva. Así el marco y las estelas siguen encajando
   aunque el navegador cambie el tamaño del marco entre dos dibujos.
   Al abrir una ficha, se omiten las bandas que aún no han entrado desde el SVG.
@@ -60,6 +68,9 @@ el selector conservan todas las muestras porque pueden cortar una división.
 En la entrada, `solidBands` agrupa los tramos de intensidad constante en un
 trazado para el núcleo y otro para el halo. En el resto del degradado se
 evalúa la luz en el centro de cada par de bandas, sin cambiar los vértices.
+Mientras la cinta cambia de forma, los segmentos consecutivos de una misma
+estela con la misma intensidad comparten un camino. Al completarse el marco
+se vuelven a separar para que cada franja pueda descartar los tramos lejanos.
 La apertura desde el SVG, el retrato y Contacto conservan sus bandas individuales.
 
 ### Marco rectangular

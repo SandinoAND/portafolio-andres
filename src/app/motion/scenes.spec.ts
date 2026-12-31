@@ -20,11 +20,13 @@ describe('Entrada de Proyectos', () => {
     }
   });
 
-  it('respeta el inicio de la pista, el ancla y el redondeo del scroll', () => {
+  it('conserva el gesto subpíxel entre el inicio de la pista y el ancla', () => {
     expect(entryProgress(-10, 64, 832)).toBe(0);
     expect(entryProgress(64, 64, 832)).toBe(0);
-    expect(entryProgress(448.49, 64, 832)).toBe(0.5);
-    expect(entryProgress(831.5, 64, 832)).toBe(1);
+    expect(entryProgress(448.25, 64, 832)).toBeGreaterThan(0.5);
+    expect(entryProgress(448.75, 64, 832)).toBeLessThan(entryProgress(449, 64, 832));
+    expect(entryProgress(831.5, 64, 832)).toBeLessThan(1);
+    expect(entryProgress(832, 64, 832)).toBe(1);
     expect(entryProgress(1200, 64, 832)).toBe(1);
   });
 

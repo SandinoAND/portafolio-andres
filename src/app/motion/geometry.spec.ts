@@ -1,5 +1,12 @@
 import { framePoints, stillPaths } from './geometry';
-import { canvasExtent, frameIntensity, frameSpan, lastBand, straightBand } from './trails';
+import {
+  canvasExtent,
+  frameIntensity,
+  frameSpan,
+  lastBand,
+  ribbonBounds,
+  straightBand,
+} from './trails';
 
 describe('Simplificación del dibujo entre dos divisiones', () => {
   const from = { x: 0, y: 0, cursor: 1 };
@@ -28,6 +35,24 @@ describe('Simplificación del dibujo entre dos divisiones', () => {
 });
 
 describe('Tamaño del lienzo', () => {
+  it('incluye los extremos interiores de cada estela y el halo al recortar la cinta', () => {
+    const routes = [
+      { x: Float32Array.of(80, 28.25, 76), y: Float32Array.of(20, 130, 42) },
+      { x: Float32Array.of(45, 208.75, 99), y: Float32Array.of(101, 12.5, 62) },
+    ];
+    for (const ratio of [1.25, 1.5, 2]) {
+      const { x, y, width, height } = ribbonBounds(routes, ratio);
+      expect(x).toBe(Math.floor(28.25 * ratio));
+      expect(y).toBe(Math.floor(12.5 * ratio));
+      // El origen del dibujo ya incluye 12 px de margen.
+      expect(x + width).toBeGreaterThanOrEqual((208.75 + 24) * ratio);
+      expect(y + height).toBeGreaterThanOrEqual((130 + 24) * ratio);
+      expect(width % 8).toBe(0);
+      expect(height % 8).toBe(0);
+      expect(width * height).toBeLessThan(canvasExtent(300, ratio) * canvasExtent(350, ratio));
+    }
+  });
+
   it('incluye el halo a la densidad de dibujo y limita el espacio sobrante', () => {
     for (const ratio of [1, 1.25, 1.5, 2]) {
       for (const size of [148, 321.75, 664, 1366]) {
