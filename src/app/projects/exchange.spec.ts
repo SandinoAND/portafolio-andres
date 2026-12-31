@@ -9,7 +9,7 @@ import {
   stepMs,
   strokeWindow,
 } from './exchange';
-import { borderRoute } from './route';
+import { borderRoute, panelConnector } from './route';
 import { lapMs } from '../motion/trails';
 
 describe('Recorrido exterior del marco', () => {
@@ -84,9 +84,10 @@ describe('Recorrido exterior del marco', () => {
           if (from === to) continue;
           let previous = -Infinity;
           for (const lane of [-1, 0, 1]) {
-            const { d, exit } = borderRoute(cards, from, to, lane);
+            const route = borderRoute(cards, from, to, lane);
+            const { segments, exit } = route;
             // Comparar el extremo de la última curva con el tramo recto de salida.
-            const before = d.split(' ').at(-2)!.split(',').map(Number);
+            const before = segments.at(-2)!.slice(-2).map(Number);
             if (mobile) expect(exit[1]).toBeGreaterThan(before[1]);
             else expect(exit[0]).toBeLessThan(before[0]);
             const position = exit[mobile ? 0 : 1];
@@ -108,7 +109,7 @@ describe('Recorrido exterior del marco', () => {
         for (const lane of [-1, 0, 1]) {
           const route = borderRoute(cards, from, to, lane);
           const extra = Math.abs(to - from) - 1;
-          expect(route.d.match(/Q/g)).toHaveLength(8 + extra * 2);
+          expect(route.segments.filter((s) => s[0] === 'Q')).toHaveLength(8 + extra * 2);
           expect(strokeWindow(0, route).size).toBe(route.sourceLength);
           expect(strokeWindow(0.5, route).size).toBeLessThan(route.sourceLength * 0.7);
           const end = strokeWindow(1, route);
@@ -119,4 +120,17 @@ describe('Recorrido exterior del marco', () => {
       }
     });
   }
+  it('sitúa las puntas en la salida del selector y en los tres carriles del marco', () => {
+    for (const cards of [row, column])
+      for (const line of [0, 1, 2]) {
+        const route = borderRoute(cards, 0, 3, line - 1);
+        const path = panelConnector(route, panel, line);
+        expect(path.at(route.length).x).toBeCloseTo(route.exit[0], 1);
+        expect(path.at(route.length).y).toBeCloseTo(route.exit[1], 1);
+        const pad = 18 - 6 * line;
+        expect(path.at(path.length)).toEqual(
+          cards === row ? { x: 16, y: -pad } : { x: panel.width + pad, y: 16 },
+        );
+      }
+  });
 });

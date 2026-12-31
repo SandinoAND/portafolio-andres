@@ -50,6 +50,15 @@ se recorta en el punto de unión exacto con el SVG. La conexión se apaga
 al mismo ritmo que la cola del marco mediante `frameIntensity`.
 Desplazar la página o cambiar su tamaño completa la selección.
 
+Al seleccionar, se miden primero el panel y las cuatro miniaturas. El selector
+genera segmentos absolutos para el SVG y reutiliza el muestreo por distancia
+de [contact-path.ts](../motion/contact-path.ts) para localizar las puntas.
+Las curvas cuadráticas usan 32 pasos y la tabla se consulta por interpolación.
+Evita medir el SVG después de escribir sus atributos. Un ResizeObserver local
+actualiza el perímetro si cambia la caja al abrir la ficha. Se desconecta al
+terminar o cancelar. Para verificarlo, cambia de selección durante el cruce,
+gira la pantalla y vuelve desde Más proyectos con el teclado.
+
 ## Contenido y demos
 
 En [portfolio.ts](../portfolio.ts), edita `projects` para SANA, Room Mind y
@@ -116,6 +125,9 @@ SmartRoom conserva la grabación de fondo y solo enlaza a GitHub.
 SANA y Room Mind enlazan a GitHub y al sitio publicado mediante `deployment`. El selector entrega una lista de una ficha
 o una lista vacía para Más proyectos. Angular usa el nombre como clave para
 destruir el reproductor anterior, pausar el video y reiniciar los observadores.
+Al destruir la demo, se retira el atributo src y se llama a load() para
+cancelar la carga anterior. Al salir de la ventana o cambiar de pestaña se
+mantiene la fuente para poder reanudar sin volver al primer fotograma.
 
 [project-card.html](../project-card/project-card.html) presenta la ficha.
 [project-card.css](../project-card/project-card.css) coloca la demo como fondo

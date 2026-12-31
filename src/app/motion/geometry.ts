@@ -23,6 +23,14 @@ function strand(t: number) {
 const strands = [0, 0.5, 1, 0.11, 0.22, 0.33, 0.44, 0.61, 0.74, 0.87];
 const lines = strands.map(strand);
 
+/** La ilustración estática usa únicamente los recorridos de la figura elegida. */
+export function stillPaths(neural: boolean) {
+  return (neural ? neuralLines : lines).map((_, i) => {
+    const [x, y, ...points] = framePoints(i, 0, neural, 500, 500);
+    return `M${x} ${y} C${points.join(' ')}`;
+  });
+}
+
 /** Puntos de una esquina circular por cuadrante. El borde del carrusel
  * empieza a 21 px, así que los tres recorridos quedan a 3, 9 y 15 px.
  */

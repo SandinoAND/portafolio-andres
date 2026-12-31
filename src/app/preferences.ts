@@ -14,6 +14,14 @@ import { messages } from './messages';
 type Language = keyof typeof messages;
 type Theme = 'dark' | 'light';
 
+// Si se cambia otra preferencia antes de la captura, el navegador cancela
+// la transición anterior. El cambio de preferencia se sigue aplicando.
+function allowInterruption(transition: ViewTransition) {
+  void transition.ready.catch((error: unknown) => {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+  });
+}
+
 function read(key: string): string | null {
   try {
     return localStorage.getItem(key);
@@ -120,7 +128,7 @@ export class Preferences {
       return;
     }
 
-    document.startViewTransition({
+    const transition = document.startViewTransition({
       types: ['language'],
       update: () =>
         new Promise<void>((resolve) => {
@@ -129,6 +137,7 @@ export class Preferences {
           change();
         }),
     });
+    allowInterruption(transition);
   }
 
   /**
@@ -164,6 +173,7 @@ export class Preferences {
       this.reveal = circle;
       change();
     });
+    allowInterruption(transition);
     // Un segundo clic puede iniciar otro círculo antes de que termine el anterior.
     const clear = () => {
       if (this.reveal === circle) this.reveal = undefined;

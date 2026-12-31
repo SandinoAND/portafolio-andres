@@ -33,7 +33,9 @@ figure {
     min(50% - var(--diameter) / 2, 100svh - var(--bar-height) - var(--diameter) - 4rem)
   );
   width: min(100%, var(--diameter));
-  aspect-ratio: 1;
+  /* WebKit puede sumar el relleno a la altura intrínseca de la imagen.
+     Medir una caja cuadrada antes de calcular los anillos y Contacto. */
+  height: var(--diameter);
   /* El tercer trazo del lienzo está a 15 px del borde exterior. */
   padding: 25px;
   position: relative;
@@ -72,7 +74,8 @@ figure:not(.animated)::before {
   opacity: var(--reveal, 1);
   translate: 0 calc(18px * (1 - var(--reveal, 1)));
 }
-.credentials, .experience {
+.credentials,
+.experience {
   --space: clamp(0.75rem, 2svh, 1.25rem);
   border-top: 1px solid var(--border);
   margin-top: var(--space);
@@ -195,7 +198,9 @@ li::before {
   p {
     text-wrap: balance;
   }
-  .school, .experience, ul {
+  .school,
+  .experience,
+  ul {
     justify-content: center;
   }
 }
@@ -223,7 +228,8 @@ li::before {
 
 /* Cuando las credenciales se apilan, cada sección tiene su propio separador. */
 @container (width < 34rem) {
-  .credentials, .experience {
+  .credentials,
+  .experience {
     --space: 1.375rem;
     line-height: 1.5;
   }
@@ -231,7 +237,8 @@ li::before {
     border-top: 1px solid var(--border);
     padding-top: var(--space);
   }
-  h3, .experience h3 {
+  h3,
+  .experience h3 {
     color: var(--link);
     font-size: 0.75rem;
     margin-bottom: 0.875rem;
@@ -240,13 +247,17 @@ li::before {
     width: 2.625rem;
     height: 2.625rem;
   }
-  .profile strong, .experience a {
+  .profile strong,
+  .experience a {
     font-size: 1.125rem;
   }
-  .school p, ul {
+  .school p,
+  ul {
     font-size: 0.9375rem;
   }
-  .detail, .experience p, ul {
+  .detail,
+  .experience p,
+  ul {
     margin-top: 0.75rem;
   }
   .experience {

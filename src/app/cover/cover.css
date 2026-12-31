@@ -94,6 +94,15 @@ h1 {
   }
 }
 
+/* La fila horizontal necesita recorrido para entrar sin acelerar en exceso.
+   Medir también el solapamiento con la ventana pequeña al variar las barras. */
+@media (max-width: 46rem) and ((width < 34rem) or (height > 30rem)) {
+  .moving {
+    --travel: 78svh;
+    margin-bottom: calc(var(--bar-height) - 100svh);
+  }
+}
+
 .moving .origin svg {
   display: none;
 }

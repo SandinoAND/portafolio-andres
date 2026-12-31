@@ -114,7 +114,13 @@ function horizontalProgress(progress: number) {
 export function rowOffset(progress: number, reveal: number) {
   const start = Math.min(reveal, 0.9);
   const t = Math.max(0, Math.min(1, (progress - start) / (0.95 - start)));
-  return 1 - t * t * (3 - 2 * t);
+  // Acelerar y frenar durante un quinto del tramo. La velocidad máxima
+  // baja de 1,5 a 1,25 anchos por tramo, sin añadir inercia al gesto.
+  const ramp = 0.2;
+  const speed = 1 / (1 - ramp);
+  if (t < ramp) return 1 - (speed * t * t) / (2 * ramp);
+  if (t > 1 - ramp) return (speed * (1 - t) ** 2) / (2 * ramp);
+  return 1 - speed * (t - ramp / 2);
 }
 
 /** Separa el desplazamiento, el cambio de forma y la entrada del contenido.

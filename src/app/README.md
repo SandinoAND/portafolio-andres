@@ -6,10 +6,13 @@ los estilos CSS y la lógica TypeScript de su componente.
 
 - `navigation/` contiene el encabezado, las anclas y los controles de tema e idioma.
   Solo la barra central permanece arriba. El logo y los controles suben con la portada.
-  Las anclas usan el desplazamiento suave del navegador y Anime.js sincroniza la estela entre
-  anclas. Prueba bajar y subir por Proyectos, navegar con Tab y Enter y volver
+  Las anclas usan el desplazamiento suave del navegador. El menú determina la
+  sección activa al recibir el scroll y escribe `--position` solo en `.orbit`
+  en el siguiente requestAnimationFrame. Mantén esta separación para que la
+  lectura de scrollY del lienzo no fuerce el cálculo del ancho del indicador.
+  La punta de 7 px conserva su tamaño. Prueba bajar y subir por Proyectos, navegar con Tab y Enter y volver
   desde Contacto. Con movimiento reducido la punta salta entre secciones.
-- [motion/](motion/README.md) controla el único lienzo de la página. En app.html,
+- [motion/](motion/README.md) controla la capa de dibujo compartida. En app.html,
   Portada y Proyectos son secciones hermanas y se conectan a MotionCanvas mediante from y to.
 - [projects/](projects/README.md) presenta el selector manual y las fichas.
 - `about/` organiza la formación, el perfil, los intereses y la colaboración.

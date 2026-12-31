@@ -1,5 +1,31 @@
-import { framePoints } from './geometry';
-import { canvasExtent, frameIntensity, frameSpan, lastBand } from './trails';
+import { framePoints, stillPaths } from './geometry';
+import { canvasExtent, frameIntensity, frameSpan, lastBand, straightBand } from './trails';
+
+describe('Simplificación del dibujo entre dos divisiones', () => {
+  const from = { x: 0, y: 0, cursor: 1 };
+  const to = { x: 10, y: 0, cursor: 3 };
+
+  it('acepta desviaciones subpíxel y conserva las curvas que superan el margen', () => {
+    const x = Float32Array.of(0, 2, 8, 10);
+    expect(straightBand(x, Float32Array.of(0, 0.09, -0.09, 0), from, to)).toBe(true);
+    expect(straightBand(x, Float32Array.of(0, 0.11, 0, 0), from, to)).toBe(false);
+  });
+
+  it('protege los retrocesos, los extremos coincidentes y el cierre de la vuelta', () => {
+    const y = new Float32Array(4);
+    expect(straightBand(Float32Array.of(0, 8, 2, 10), y, from, to)).toBe(false);
+    expect(straightBand(Float32Array.of(0, 2, 11, 10), y, from, to)).toBe(false);
+    expect(straightBand(y, y, from, from)).toBe(false);
+    expect(
+      straightBand(
+        Float32Array.of(0, 10, 5, 0),
+        Float32Array.of(0, 0, 1, 0),
+        { x: 10, y: 0, cursor: 2 },
+        from,
+      ),
+    ).toBe(false);
+  });
+});
 
 describe('Tamaño del lienzo', () => {
   it('incluye el halo a la densidad de dibujo y limita el espacio sobrante', () => {
@@ -19,6 +45,11 @@ describe('Tamaño del lienzo', () => {
 });
 
 describe('Estelas de portada', () => {
+  it('genera la ilustración fija con diez cintas o tres circuitos de la red', () => {
+    expect(stillPaths(false)).toHaveLength(10);
+    expect(stillPaths(true)).toHaveLength(3);
+  });
+
   it('reutiliza los controles sin arrastrar coordenadas de otras escenas', () => {
     const controls: number[] = [];
     for (const i of [0, 2, 9, 1]) {

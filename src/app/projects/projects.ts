@@ -93,12 +93,10 @@ export class Projects implements MotionTarget {
       return;
     }
 
-    const stage = this.stage().nativeElement.getBoundingClientRect();
+    const host = this.stage().nativeElement;
+    const stage = host.getBoundingClientRect();
     const panel = new DOMRect(0, 0, stage.width, stage.height);
     const card = this.content().nativeElement;
-    // Al pasar sobre el selector, la ficha en movimiento deja libres los botones.
-    card.inert = true;
-    this.exchanging.set(true);
     const origin = this.active();
     const cards = this.options().map((option) => {
       const rect = option.nativeElement.getBoundingClientRect();
@@ -113,21 +111,35 @@ export class Projects implements MotionTarget {
       const route = borderRoute(cards, origin, index, this.lanes[i]);
       const tip = this.tips()[i].nativeElement;
       const arrival = arrivalMs(travel, i);
-      const connector = panelConnector(route.exit, panel, i);
-      path.setAttribute('d', route.d + ' ' + connector);
-      const end = path.getTotalLength();
+      const connector = panelConnector(route, panel, i);
       // Pendiente de la punta al terminar strokeWindow, en píxeles por ms.
       const last = strokeWindow(0.999, route);
       const entrySpeed =
         (route.length - (last.size - last.offset)) / (0.001 * arrivalMs(travel, 0));
-      return { path, route, tip, line: i, arrival, end, entrySpeed };
+      return { path, route, tip, line: i, arrival, end: connector.length, entrySpeed, connector };
     });
+    // Primero medir todas las miniaturas. El SVG y las puntas comparten el
+    // mismo recorrido, sin consultas de geometría tras modificar el DOM.
+    card.inert = true;
+    this.exchanging.set(true);
+    for (const { path, connector } of paths) path.setAttribute('d', connector.d);
+    const measureEntries = () => paths.map(({ line }) => panelEntry(panel, mobile, line));
+    let entries = measureEntries();
+    // Más proyectos puede cambiar el alto del panel al sustituir la ficha.
+    const resize = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width === panel.width && height === panel.height) return;
+      panel.width = width;
+      panel.height = height;
+      entries = measureEntries();
+    });
+    resize.observe(host);
     const state = { elapsed: 0 };
-    let measuredHeight = 0;
-    let entries: ReturnType<typeof panelEntry>[] = [];
+    const lines: FrameTrail[] = paths.map(() => ({ phase: 0, span: 0 }));
     const finish = () => {
       this.finish = undefined;
       animation.cancel();
+      resize.disconnect();
       layer.style.removeProperty('opacity');
       for (const { path, tip } of paths) {
         path.removeAttribute('d');
@@ -155,21 +167,23 @@ export class Projects implements MotionTarget {
         // que la mantendrá en marcha después de terminar Anime.js.
         const blend = Math.min(1, Math.max(0, (compact - 0.7) / 0.3));
         layer.style.opacity = String(blend);
-        const lines: FrameTrail[] = [];
         if (lead > 0) {
           this.active.set(index);
-          // El contenido móvil puede cambiar de alto al abrir Más proyectos.
-          panel.height = this.stage().nativeElement.getBoundingClientRect().height;
-          if (measuredHeight !== panel.height) {
-            entries = paths.map(({ line }) => panelEntry(panel, mobile, line));
-            measuredHeight = panel.height;
-          }
-          if (lead === 1) {
+          if (lead === 1 && this.exchanging()) {
             card.inert = false;
             this.exchanging.set(false);
           }
         }
-        for (const { path, route, tip, line, arrival, end, entrySpeed } of paths) {
+        for (const {
+          path,
+          route,
+          tip,
+          line,
+          arrival,
+          end,
+          entrySpeed,
+          connector: track,
+        } of paths) {
           const time = crossing - arrival;
           let { size, offset } = strokeWindow(
             lineProgress(crossing, travel - overlapMs, line),
@@ -197,13 +211,15 @@ export class Projects implements MotionTarget {
             size = head - tail;
             offset = -tail;
           }
-          lines.push({ phase, span });
+          lines[line].phase = phase;
+          lines[line].span = span;
+          if (span >= frameSpan && path.style.opacity === '0') continue;
           path.style.strokeDasharray = `${size} ${end}`;
           path.style.strokeDashoffset = String(offset);
           path.style.opacity = String(frameIntensity(span));
           tip.style.opacity = span > 0 ? '0' : '1';
           if (blend > 0 && !span) {
-            const { x, y } = path.getPointAtLength(size - offset);
+            const { x, y } = track.at(size - offset);
             tip.setAttribute('transform', `translate(${x} ${y})`);
           }
         }

@@ -1,6 +1,7 @@
 import { type bindContact, contactSteps } from './contact-route';
 import type { FrameTrail } from './scenes';
 import { framePoints } from './geometry';
+import { frameEdges, touchesEdge } from './frame-edges';
 
 /** Periodo de las tres puntas en reposo, en milisegundos por vuelta. */
 export const lapMs = 10000;
@@ -29,6 +30,12 @@ export function frameIntensity(turns: number) {
   return 1 - t * t * (3 - 2 * t);
 }
 
+/** Primera banda fuera del tramo uniforme. El marco usa vueltas completas
+ * y la cinta usa la longitud visible, igual que sus respectivas curvas de luz. */
+export function solidBands(progress: number, bands: number) {
+  return Math.floor(0.45 * progress * (progress === 1 ? frameSpan * divisions : bands)) + 1;
+}
+
 /** Último tramo que contiene la unión, incluida la fracción inicial de la punta. */
 export function lastBand(head: number, span: number) {
   return Math.ceil((head + span) * divisions) - Math.floor(head * divisions) - 1;
@@ -43,7 +50,35 @@ const weights = Array.from({ length: steps }, (_, j) => {
   return { a: u ** 3, b: 3 * t * u * u, c: 3 * t * t * u, d: t ** 3 };
 });
 
-const point = () => ({ x: 0, y: 0, cursor: 1 });
+const point = () => ({ x: 0, y: 0, cursor: 1, straight: false });
+
+/** Una banda admite una sola recta si todas sus muestras quedan a menos de
+ * 0,1 px CSS del segmento y avanzan sin retroceder. Conservar los pliegues
+ * y los extremos de una curva que regresa sobre sí misma.
+ */
+export function straightBand(
+  x: Float32Array,
+  y: Float32Array,
+  from: { x: number; y: number; cursor: number },
+  to: { x: number; y: number; cursor: number },
+) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const lengthSquared = dx * dx + dy * dy;
+  if (!lengthSquared) return false;
+  const limit = to.cursor < from.cursor ? x.length - 1 : to.cursor;
+  let previous = 0;
+  for (let j = from.cursor; j < limit; j++) {
+    const px = x[j] - from.x;
+    const py = y[j] - from.y;
+    const along = px * dx + py * dy;
+    const cross = px * dy - py * dx;
+    if (along < previous || along > lengthSquared || cross * cross > 0.01 * lengthSquared)
+      return false;
+    previous = along;
+  }
+  return true;
+}
 
 function createRoute(count: number) {
   return {
@@ -100,6 +135,10 @@ function updateBoundaries(route: Route) {
     boundary.y = route.py;
     boundary.cursor = route.cursor;
   }
+  for (let i = 0; i < divisions; i++) {
+    const from = route.boundaries[i];
+    from.straight = straightBand(route.x, route.y, from, route.boundaries[(i + 1) % divisions]);
+  }
 }
 
 // Las muestras se consultan en orden desde la punta hasta la cola.
@@ -124,6 +163,8 @@ export function createTrails(
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  const edges = frameEdges(canvas);
+  let stable = false;
   // Las rutas inactivas quedan disponibles para el viaje de vuelta.
   const frameRoutes: Route[] = [];
   const contactRoutes: Route[] = [];
@@ -158,6 +199,7 @@ export function createTrails(
     )
       return;
     const returning = !!contact;
+    stable = false;
     contact = undefined;
     travel = 0;
     reveal = photo;
@@ -256,7 +298,17 @@ export function createTrails(
       canvas.style.height = `${(100 * ch) / usedHeight}%`;
       drawnHeight = usedHeight;
     }
-    if (!resizeWidth && !resizeHeight) {
+    const circle = themeCircle();
+    // A 1× el coste de recorrer cuatro contextos supera el ahorro de píxeles.
+    // Solo usar las franjas tras dos dibujos con la misma geometría a alta densidad.
+    const rectangle = ratio > 1 && progress === 1 && !contact && !roundness && !arriving && !circle;
+    const strips =
+      stable && rectangle && !resizeWidth && !resizeHeight
+        ? edges(usedWidth, usedHeight, ratio)
+        : undefined;
+    stable = rectangle;
+    canvas.parentElement!.classList.toggle('perimeter', !!strips);
+    if (!strips && !resizeWidth && !resizeHeight) {
       ctx.resetTransform();
       ctx.clearRect(0, 0, cw, ch);
     }
@@ -289,7 +341,7 @@ export function createTrails(
       }
       locate(route, route.head);
     });
-    const drawTrails = (night: boolean) => {
+    const drawTrails = (night: boolean, ctx: CanvasRenderingContext2D, edge = -1) => {
       const color = night ? '#9dbfff' : dayAccent;
       // Longitud visible como fracción de vuelta (0 a 1).
       const span = 0.76 + (frameSpan - 0.76) * progress;
@@ -309,10 +361,14 @@ export function createTrails(
           for (let i = start; i < end; i++) last = Math.max(last, routes[i].lastBand);
           count = Math.min(bands, last + 1);
         }
+        // Agrupar la meseta de luz y promediar solo bandas contiguas de la
+        // entrada. La pendiente máxima del degradado es 1,5 / 67 por banda.
+        // Conservar todos los cortes de la unión al SVG, el retrato y Contacto.
+        const batch = !arriving && !contact && !roundness;
+        const solid = batch ? solidBands(progress, bands) : 1;
+        let first = 0;
+        let ink = false;
         for (let b = 0; b < count; b++) {
-          const u = Math.max(0, (b / bands - 0.45 * progress) / (1 - 0.45 * progress));
-          const fade = progress === 1 ? frameIntensity(b / divisions) : 1 - u * u * (3 - 2 * u);
-          ctx.beginPath();
           for (let i = start; i < end; i++) {
             const route = routes[i];
             if (b > route.lastBand) continue;
@@ -320,15 +376,29 @@ export function createTrails(
             const from = route.boundaries[index];
             const to =
               b === route.lastBand ? route.joint : route.boundaries[(index + 1) % divisions];
+            if (edge >= 0 && !touchesEdge(edge, width, height, from.x, from.y, to.x, to.y))
+              continue;
+            if (!ink) ctx.beginPath();
+            ink = true;
             if (b === 0) ctx.moveTo(route.px, route.py);
             else ctx.moveTo(from.x, from.y);
-            // Incluir los vértices originales evita cortar las curvas más cerradas.
-            const limit =
-              index === divisions - 1 && to.cursor === 1 ? route.x.length - 1 : to.cursor;
-            for (let j = b === 0 ? route.cursor : from.cursor; j < limit; j++)
-              ctx.lineTo(route.x[j], route.y[j]);
+            // La punta y la unión con el selector pueden cortar una banda.
+            if (!from.straight || b === 0 || b === route.lastBand) {
+              const limit =
+                index === divisions - 1 && to.cursor === 1 ? route.x.length - 1 : to.cursor;
+              for (let j = b === 0 ? route.cursor : from.cursor; j < limit; j++)
+                ctx.lineTo(route.x[j], route.y[j]);
+            }
             ctx.lineTo(to.x, to.y);
           }
+          if (b + 1 < solid || (batch && b >= solid && first === b && b + 1 < count)) continue;
+          const middle = (first + b) / 2;
+          first = b + 1;
+          if (!ink) continue;
+          ink = false;
+          const u = Math.max(0, (middle / bands - 0.45 * progress) / (1 - 0.45 * progress));
+          const fade =
+            progress === 1 ? frameIntensity(middle / divisions) : 1 - u * u * (3 - 2 * u);
           ctx.lineWidth = coreWidth;
           ctx.globalAlpha = fade * opacity;
           ctx.stroke();
@@ -341,6 +411,8 @@ export function createTrails(
       if (routes.length > 3) draw(3, routes.length, extraOpacity);
       routes.forEach((route, i) => {
         if (arriving && arriving[i]?.span <= 0) return;
+        if (edge >= 0 && !touchesEdge(edge, width, height, route.px, route.py, route.px, route.py))
+          return;
         const opacity = i < 3 ? 1 : extraOpacity;
         ctx.globalAlpha = opacity * glowIntensity * (night ? 1 : 0.4);
         const radius = 2.9 * weight;
@@ -364,9 +436,15 @@ export function createTrails(
       });
     };
 
-    const circle = themeCircle();
-    if (!circle) {
-      drawTrails(night);
+    // Incluir el halo a ambos lados de cada corte. El bitmap recorta en
+    // coordenadas enteras, sin duplicar píxeles en las uniones.
+    if (strips) {
+      strips.forEach((strip, i) => {
+        strip.clearRect(-12, -12, width + 25, height + 25);
+        drawTrails(night, strip, i);
+      });
+    } else if (!circle) {
+      drawTrails(night, ctx);
     } else {
       // Dibujar las dos paletas con una sola posición de las puntas. El lienzo
       // incluye 12 px de margen a cada lado para el resplandor.
@@ -375,19 +453,19 @@ export function createTrails(
       const y = circle.y - box.top - 12;
       const nearest = Math.hypot(Math.max(0, -x, x - width), Math.max(0, -y, y - height));
       const farthest = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
-      if (circle.radius <= nearest) drawTrails(!night);
-      else if (circle.radius >= farthest) drawTrails(night);
+      if (circle.radius <= nearest) drawTrails(!night, ctx);
+      else if (circle.radius >= farthest) drawTrails(night, ctx);
       else {
         const area = new Path2D();
         area.arc(x, y, circle.radius, 0, Math.PI * 2);
         ctx.save();
         ctx.clip(area);
-        drawTrails(night);
+        drawTrails(night, ctx);
         ctx.restore();
         area.rect(-12, -12, width + 24, height + 24);
         ctx.save();
         ctx.clip(area, 'evenodd');
-        drawTrails(!night);
+        drawTrails(!night, ctx);
         ctx.restore();
       }
     }

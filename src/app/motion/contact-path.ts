@@ -1,7 +1,8 @@
-/** Segmentos absolutos de Contacto. Los arcos son circulares de hasta media vuelta. */
+/** Segmentos absolutos de Contacto y del selector. Los arcos son circulares de hasta media vuelta. */
 export type Segment =
   | ['M' | 'L', number, number]
   | ['H' | 'V', number]
+  | ['Q', number, number, number, number]
   | ['A', number, number, 0, 0, number, number, number]
   | ['C', number, number, number, number, number, number];
 
@@ -47,6 +48,14 @@ export function samplePath(segments: Segment[], scale: number, left: number, top
         add(cx + r * Math.cos(a), cy + r * Math.sin(a));
       }
       add(x1, y1);
+    } else if (segment[0] === 'Q') {
+      const [, ax, ay, x1, y1] = segment;
+      // Las esquinas del selector tienen como máximo 20 px de radio.
+      for (let i = 1; i <= 32; i++) {
+        const t = i / 32;
+        const u = 1 - t;
+        add(u * u * x0 + 2 * u * t * ax + t * t * x1, u * u * y0 + 2 * u * t * ay + t * t * y1);
+      }
     } else if (segment[0] === 'C') {
       const [, ax, ay, bx, by, x1, y1] = segment;
       for (let i = 1; i <= 32; i++) {

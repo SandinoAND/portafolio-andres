@@ -38,6 +38,39 @@ mediante los contratos de [scenes.ts](scenes.ts).
   y `.surface` recorta la reserva. Así el marco y las estelas siguen encajando
   aunque el navegador cambie el tamaño del marco entre dos dibujos.
   Al abrir una ficha, se omiten las bandas que aún no han entrado desde el SVG.
+  El SVG de reserva queda oculto mientras dibuja el Canvas, salvo en la
+  variante con la red de fondo. La superficie limita su tamaño con
+  `contain: size` y recorta el sobrante sin cambiar el encuadre.
+
+## Dibujo de las bandas
+
+`straightBand` comprueba las muestras entre dos divisiones al actualizar la
+geometría. Si avanzan sin retroceder y se apartan como máximo 0,1 px CSS del
+segmento, el Canvas dibuja directamente hasta el extremo. Las posiciones y
+distancias originales siguen guiando el movimiento. La punta y la unión con
+el selector conservan todas las muestras porque pueden cortar una división.
+
+En la entrada, `solidBands` agrupa los tramos de intensidad constante en un
+trazado para el núcleo y otro para el halo. En el resto del degradado se
+evalúa la luz en el centro de cada par de bandas, sin cambiar los vértices.
+La apertura desde el SVG, el retrato y Contacto conservan sus bandas individuales.
+
+### Marco estable
+
+Con densidad superior a 1× y tras un dibujo rectangular sin cambios de geometría, [frame-edges.ts](frame-edges.ts)
+distribuye el perímetro entre cuatro Canvas auxiliares. Las esquinas quedan enteras
+en las franjas superior e inferior. La división se calcula en píxeles del bitmap.
+Cada contexto usa la misma posición de las puntas y desplaza el origen para
+recortar el dibujo. Solo se reserva memoria para esas franjas al utilizarlas por
+primera vez. Se reutilizan al regresar y se conservan mientras exista el componente.
+
+El lienzo principal cubre toda la animación a 1×, los cambios de forma, la entrada desde el SVG y el
+cambio circular de tema. También sirve de respaldo si falla algún contexto
+auxiliar. La clase `.perimeter` intercambia las superficies dentro del mismo
+fotograma. El observador del marco y la visibilidad del documento controlan el
+único reloj. Para probarlo, detenerse en Proyectos, seguir una punta al pasar
+por las cuatro esquinas, cambiar de pestaña y volver. Si cambia el radio de
+37 px o el halo, revisar las franjas y la prueba de intersección en trails.ts.
 
 ## Memoria de las curvas
 
@@ -56,10 +89,13 @@ Contacto usa tres rutas aparte, creadas al llegar por primera vez al tramo.
 antes de que el lienzo las desplace al origen local.
 
 La distancia adicional de scroll sigue en [cover.css](../cover/cover.css)
-con `--travel` de 100svh o 62svh. La figura completa el contorno al 68 % (`--reveal`).
+con `--travel` de 100svh en escritorio, 62svh en ventanas estrechas con
+selector lateral y 78svh con selector horizontal. En este último caso el
+solapamiento también usa svh. La figura completa el contorno al 68 % (`--reveal`).
 En [scenes.ts](scenes.ts), la ficha aparece del 52 al 90 % del recorrido
 y las miniaturas suben con la página sin fundido. En móvil la fila se muestra
-al completarse el contorno para dejar libre la figura de portada. Con movimiento reducido la portada muestra la cinta estática,
+al completarse el contorno y se detiene al 95 %. Acelera y frena en los
+quintos extremos de ese intervalo. Con movimiento reducido la portada muestra la cinta estática,
 el lienzo se detiene y el SVG enmarca la ficha activa.
 
 ## De Proyectos a Sobre mí
@@ -89,8 +125,9 @@ el menú. Se vuelve a habilitar al subir hasta el comienzo del tramo. Para
 probarlo, detenerse a mitad del recorrido, retroceder y bajar con un giro rápido.
 La siguiente acción debe permitir avanzar a Contacto o volver a Proyectos.
 
-En [about.css](../about/about.css), `--photo` controla el diámetro de la imagen y
-`--gap` separa la foto del anillo interior. Con movimiento reducido se muestran
+En [about.css](../about/about.css), `--photo` controla el diámetro de la imagen
+y el relleno de 25 px separa la foto de los anillos. La altura explícita de
+la caja evita que WebKit añada el relleno al diámetro. Con movimiento reducido se muestran
 los tres anillos CSS en reposo. Probar el enlace Sobre mí con Enter, bajar y
 subir a mitad del tramo y repetir en móvil tras cambiar de idioma y tema.
 

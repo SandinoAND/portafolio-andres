@@ -34,12 +34,28 @@ figure {
   inset: -12px;
   /* Recortar la reserva del bitmap sin estirarlo ni ampliar el documento. */
   overflow: clip;
+  /* El bitmap no determina el tamaño del marco. Evitar contain: paint,
+     que altera el ajuste del borde inferior a píxeles de pantalla. */
+  contain: size;
 }
 .drawing .surface,
 canvas {
   display: block;
 }
+.edges,
+.perimeter > canvas {
+  display: none;
+}
+.perimeter .edges {
+  display: contents;
+}
+.edges canvas {
+  position: absolute;
+}
 .drawing .outline g {
+  display: none;
+}
+.drawing .outline:not(:has(.mesh)) {
   display: none;
 }
 .outline g {

@@ -2,6 +2,11 @@
   <figure #frame aria-hidden="true">
     <div class="surface">
       <canvas aria-hidden="true"></canvas>
+      <div class="edges">
+        @for (edge of [0, 1, 2, 3]; track edge) {
+          <canvas width="0" height="0"></canvas>
+        }
+      </div>
     </div>
     <svg class="outline" aria-hidden="true">
       @if (mesh) {

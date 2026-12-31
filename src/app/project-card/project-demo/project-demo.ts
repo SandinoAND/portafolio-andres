@@ -62,6 +62,12 @@ export class ProjectDemo {
         document.removeEventListener('visibilitychange', refresh);
         this.motion?.removeEventListener('change', motionChanged);
         this.pause(video);
+        // Solo al destruir la ficha. Al salir de pantalla basta con pausar
+        // para conservar la posición y los datos ya recibidos.
+        if (video.hasAttribute('src')) {
+          video.removeAttribute('src');
+          video.load();
+        }
       });
     });
   }

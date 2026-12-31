@@ -3,7 +3,7 @@ import { animate } from 'animejs';
 import { Preferences } from '../preferences';
 import { alignOnEntry, menuInset } from './alignment';
 import { neuralMesh } from './neural';
-import { framePoints, portraitFold } from './geometry';
+import { portraitFold, stillPaths } from './geometry';
 import { bindContact, contactScrollProgress } from './contact-route';
 import { createTrails } from './trails';
 import {
@@ -29,10 +29,7 @@ export class MotionService {
   readonly mesh =
     new URLSearchParams(location.search).get('figura') === 'red' ? neuralMesh() : null;
   // Con movimiento reducido, la misma cinta se presenta como una ilustración fija.
-  readonly still = Array.from({ length: 10 }, (_, i) => {
-    const [x, y, ...points] = framePoints(i, 0, !!this.mesh, 500, 500);
-    return `M${x} ${y} C${points.join(' ')}`;
-  });
+  readonly still = stillPaths(!!this.mesh);
 
   /** Conecta una transición y devuelve la función que libera observadores y animaciones. */
   connect(
@@ -76,8 +73,10 @@ export class MotionService {
     let render: ((position?: number, progress?: number) => void) | undefined;
     const alignment = alignOnEntry(section, about, motion);
     let syncSections: ((position: number) => void) | undefined;
+    let lastPosition = 0;
     const onScroll = () => {
       const position = scrollY;
+      lastPosition = position;
       alignment.reset(position, portraitStart, available);
       syncSections?.(position);
     };
@@ -87,6 +86,7 @@ export class MotionService {
 
     const measure = () => {
       const position = scrollY;
+      lastPosition = position;
       selectorRow = getComputedStyle(selector).getPropertyValue('--selector-row').trim() === '1';
       start = origin.getBoundingClientRect();
       const bounds = section.getBoundingClientRect();
@@ -206,7 +206,7 @@ export class MotionService {
         frame.style.opacity = String(opacity);
         if (!box || section.inert) {
           trails?.follow();
-          render?.();
+          render?.(lastPosition);
           return;
         }
         frame.style.transform = `translate(${box.x}px, ${box.y}px)`;
@@ -379,9 +379,14 @@ export class MotionService {
       stage.addEventListener('focusin', revealTrigger);
       measure();
       // Pausar los bucles cuando el marco deja de estar visible.
+      let intersects = true;
+      const syncVisibility = () => trails?.visible(intersects && !document.hidden);
+      document.addEventListener('visibilitychange', syncVisibility);
+      syncVisibility();
       const visibility = window.IntersectionObserver
-        ? new IntersectionObserver(([entry]) => {
-            trails?.visible(entry.isIntersecting);
+        ? new IntersectionObserver((entries) => {
+            intersects = entries[entries.length - 1].isIntersecting;
+            syncVisibility();
           })
         : undefined;
       visibility?.observe(frame);
@@ -390,6 +395,7 @@ export class MotionService {
         cancelAnimationFrame(focusFrame);
         stage.removeEventListener('focusin', revealTrigger);
         visibility?.disconnect();
+        document.removeEventListener('visibilitychange', syncVisibility);
         trails?.visible(false);
         frame.classList.remove('drawing');
         background?.style.removeProperty('opacity');

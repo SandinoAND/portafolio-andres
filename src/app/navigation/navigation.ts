@@ -46,6 +46,13 @@ export class Navigation {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
       let stops: number[] = [];
       let threshold = 0;
+      const orbit = menu.querySelector<HTMLElement>('.orbit')!;
+      let position = 0;
+      let pending = 0;
+      const paintIndicator = () => {
+        pending = 0;
+        orbit.style.setProperty('--position', String(position));
+      };
       const render = () => {
         const y = window.scrollY;
         let index = 0;
@@ -58,7 +65,10 @@ export class Navigation {
           length > 0 && remaining <= Math.min(threshold, length / 2) ? index + 1 : index;
         this.active.set(links[current].hash);
         // Sin movimiento, la punta salta solo al cambiar de sección.
-        menu.style.setProperty('--position', String(reduced.matches ? current : index + fraction));
+        // Actualizar la sección activa de inmediato, pero no invalidar el ancho de la
+        // estela antes de que MotionService haya leído la posición del scroll.
+        position = reduced.matches ? current : index + fraction;
+        if (!pending) pending = requestAnimationFrame(paintIndicator);
       };
       // El carrusel ocupa varias pantallas, pero cada sección tiene un tramo
       // de la misma longitud en el menú. Las paradas se miden en píxeles.
@@ -94,13 +104,14 @@ export class Navigation {
           timer = window.setTimeout(syncHash, 150);
         }
       };
-      document.addEventListener('scroll', onScroll);
+      document.addEventListener('scroll', onScroll, { passive: true });
       document.addEventListener('scrollend', syncHash);
       const resize = new ResizeObserver(measure);
       for (const box of [document.body, menu.parentElement!, ...sections]) resize.observe(box);
       window.addEventListener('resize', measure);
       reduced.addEventListener('change', measure);
       destroy.onDestroy(() => {
+        cancelAnimationFrame(pending);
         visibility?.disconnect();
         resize.disconnect();
         window.removeEventListener('resize', measure);

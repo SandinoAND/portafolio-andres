@@ -129,6 +129,13 @@ describe('Transición entre secciones', () => {
     expect(clearancePower(728, 167, end, { right: 524, bottom: 350 })).toBe(1);
   });
   it('desliza la fila móvil desde la derecha al formarse el marco', () => {
+    let previous = 1;
+    for (let i = 1; i <= 100; i++) {
+      const offset = rowOffset(0.68 + (0.27 * i) / 100, 0.68);
+      expect(previous - offset).toBeLessThanOrEqual(0.012501);
+      expect(offset).toBeLessThanOrEqual(previous);
+      previous = offset;
+    }
     expect(rowOffset(0.5, 0.68)).toBe(1);
     expect(rowOffset(0.68, 0.68)).toBe(1);
     expect(rowOffset(0.815, 0.68)).toBeCloseTo(0.5);

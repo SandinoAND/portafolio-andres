@@ -30,7 +30,8 @@ describe('App', () => {
     expect(page.querySelectorAll('app-motion-canvas .outline .tip')).toHaveLength(3);
     expect(page.querySelector('main > app-cover + app-projects')).toBeTruthy();
     expect(page.querySelector('main > app-motion-canvas canvas')).toBeTruthy();
-    expect(page.querySelectorAll('canvas')).toHaveLength(1);
+    expect(page.querySelectorAll('.surface > canvas')).toHaveLength(1);
+    expect(page.querySelectorAll('.edges canvas[width="0"][height="0"]')).toHaveLength(4);
     const demo = page.querySelector('#project-panel video');
     expect(demo?.getAttribute('poster')).toContain('projects/sana/portada.webp');
     expect(demo?.hasAttribute('src')).toBe(false);
@@ -81,6 +82,20 @@ describe('App', () => {
       expect(demo.warm()).toBe(visible);
       expect(fixture.nativeElement.querySelector('video')).toBe(video);
     }
+  });
+
+  it('libera el origen de la demo descartada al cambiar de ficha', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const page: HTMLElement = fixture.nativeElement;
+    const video = page.querySelector('video')!;
+    video.src = 'demo.mp4';
+    let resets = 0;
+    video.load = () => resets++;
+    page.querySelectorAll<HTMLButtonElement>('.selector button')[1].click();
+    await fixture.whenStable();
+    expect(video.hasAttribute('src')).toBe(false);
+    expect(resets).toBe(1);
   });
 
   it('conserva el orden del selector y resume las tecnologías sin duplicados', async () => {
