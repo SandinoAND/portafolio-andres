@@ -97,6 +97,23 @@ function createRoute(count: number) {
 
 type Route = ReturnType<typeof createRoute>;
 
+/** En una columna ambos ejes interpolan linealmente hasta formar el marco.
+ * Reservar como máximo 4 MiB RGBA. Para áreas mayores se conserva el recorte. */
+export function ribbonSurface(
+  start: Pick<DOMRect, 'width' | 'height'>,
+  end: Pick<DOMRect, 'width' | 'height'>,
+  reveal: number,
+  ratio: number,
+) {
+  if (ratio <= 1) return;
+  const extent = (a: number, b: number) =>
+    canvasExtent(Math.max(a, a + (b - a) * reveal), ratio, 8);
+  const width = extent(start.width, end.width);
+  const height = extent(start.height, end.height);
+  if (width * height > 1024 * 1024) return;
+  return { width, height, ratio };
+}
+
 /** Acotar solo la cinta en transformación. Los extremos de los segmentos
  * incluyen todas las muestras y los 12 px exteriores cubren el halo. */
 export function ribbonBounds(routes: ReadonlyArray<Pick<Route, 'x' | 'y'>>, ratio: number) {
@@ -211,12 +228,22 @@ export function createTrails(
   let drawnWidth = 0;
   let drawnHeight = 0;
   let ribbon: ReturnType<typeof ribbonBounds> | undefined;
+  let surface: ReturnType<typeof ribbonSurface>;
+  let fixedRatio = 0;
   canvas.style.removeProperty('translate');
   let travel = 0;
   let contact: ReturnType<typeof bindContact> | undefined;
   let bounds = { x: 0, y: 0, width: 0, height: 0, charge: 0 };
   let dayAccent = '';
-  const update = (w: number, h: number, t: number, circle = 0, photo = 0) => {
+  const update = (
+    w: number,
+    h: number,
+    t: number,
+    circle = 0,
+    photo = 0,
+    reserve?: typeof surface,
+  ) => {
+    surface = reserve;
     if (
       !contact &&
       w === width &&
@@ -319,8 +346,9 @@ export function createTrails(
       // Cada cambio de tamaño borra el contexto. Limpiar solo si se reutiliza.
       // Al detener el gesto las puntas siguen recorriendo las mismas curvas.
       // Reutilizar los límites hasta que cambien la geometría o la densidad.
-      const cropRibbon =
-        ratio > 1 && progress > 0 && progress < 1 && !circle && !contact && !arriving;
+      const morph = ratio > 1 && progress > 0 && progress < 1 && !circle && !contact && !arriving;
+      const fixed = morph && surface?.ratio === ratio ? surface : undefined;
+      const cropRibbon = morph && !fixed;
       if (cropRibbon && ribbon?.ratio !== ratio) {
         ribbon = ribbonBounds(routes, ratio);
         canvas.style.translate = `${(100 * ribbon.x) / ribbon.width}% ${(100 * ribbon.y) / ribbon.height}%`;
@@ -329,20 +357,28 @@ export function createTrails(
         ribbon = undefined;
       }
       const crop = cropRibbon ? ribbon : undefined;
-      const cw = crop?.width ?? canvasExtent(width, ratio);
-      const ch = crop?.height ?? canvasExtent(height, ratio);
+      const cw = fixed?.width ?? crop?.width ?? canvasExtent(width, ratio);
+      const ch = fixed?.height ?? crop?.height ?? canvasExtent(height, ratio);
       const resizeWidth = canvas.width !== cw;
       const resizeHeight = canvas.height !== ch;
       if (resizeWidth) canvas.width = cw;
       if (resizeHeight) canvas.height = ch;
-      // Ajustar la zona dibujada al marco sin estirar la reserva del bitmap.
-      if (resizeWidth || drawnWidth !== usedWidth) {
-        canvas.style.width = `${(100 * cw) / usedWidth}%`;
-        drawnWidth = usedWidth;
-      }
-      if (resizeHeight || drawnHeight !== usedHeight) {
-        canvas.style.height = `${(100 * ch) / usedHeight}%`;
-        drawnHeight = usedHeight;
+      // Durante la transformación solo cambian las curvas. Mantener la escala
+      // física estable incluso cuando el marco crece una fracción de píxel.
+      if (fixed) {
+        if (resizeWidth || fixedRatio !== ratio) canvas.style.width = `${cw / ratio}px`;
+        if (resizeHeight || fixedRatio !== ratio) canvas.style.height = `${ch / ratio}px`;
+        fixedRatio = ratio;
+      } else {
+        if (resizeWidth || fixedRatio || drawnWidth !== usedWidth) {
+          canvas.style.width = `${(100 * cw) / usedWidth}%`;
+          drawnWidth = usedWidth;
+        }
+        if (resizeHeight || fixedRatio || drawnHeight !== usedHeight) {
+          canvas.style.height = `${(100 * ch) / usedHeight}%`;
+          drawnHeight = usedHeight;
+        }
+        fixedRatio = 0;
       }
       if (!resizeWidth && !resizeHeight) {
         ctx.resetTransform();

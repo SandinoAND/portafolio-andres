@@ -5,7 +5,7 @@ import { alignOnEntry, menuInset } from './alignment';
 import { neuralMesh } from './neural';
 import { portraitFold, stillPaths } from './geometry';
 import { bindContact, contactScrollProgress } from './contact-route';
-import { createTrails } from './trails';
+import { createTrails, ribbonSurface } from './trails';
 import {
   clearancePower,
   contactCopyProgress,
@@ -55,6 +55,7 @@ export class MotionService {
     const reveal = parseFloat(getComputedStyle(track).getPropertyValue('--reveal'));
     let start: DOMRect;
     let end: DOMRect;
+    let surface: ReturnType<typeof ribbonSurface>;
     let destination: DOMRect;
     let contact: ReturnType<typeof bindContact> | undefined;
     let contactProgress: (y: number) => number = () => 0;
@@ -116,6 +117,9 @@ export class MotionService {
       layer.style.height = `${bounds.height}px`;
 
       end = new DOMRect(box.left - inset, bounds.top + top, box.width + padding, height + padding);
+      surface = columns.matches
+        ? undefined
+        : ribbonSurface(start, end, reveal, Math.min(devicePixelRatio, 2));
       // Al terminar la pausa sticky, el pie de .hold coincide con el inicio
       // de Sobre mí. Medir desde ahí evita incorporar el scroll actual.
       const photo = portrait.getBoundingClientRect();
@@ -331,7 +335,7 @@ export class MotionService {
           frame.style.height = `${box.height}px`;
         } else {
           mark.style.removeProperty('--charge');
-          trails?.update(w, h, t, circle, photo);
+          trails?.update(w, h, t, circle, photo, surface);
           frame.style.transform = `translate(${frameX}px, ${frameY}px)`;
           frame.style.width = `${w}px`;
           frame.style.height = `${h}px`;

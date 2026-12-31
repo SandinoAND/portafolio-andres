@@ -5,6 +5,7 @@ import {
   frameSpan,
   lastBand,
   ribbonBounds,
+  ribbonSurface,
   straightBand,
 } from './trails';
 
@@ -35,6 +36,24 @@ describe('Simplificación del dibujo entre dos divisiones', () => {
 });
 
 describe('Tamaño del lienzo', () => {
+  it('reserva ambos extremos de la transformación con margen para los halos', () => {
+    const start = { width: 328.5, height: 204.25 };
+    const end = { width: 298, height: 735.75 };
+    for (const ratio of [1.25, 1.5, 2]) {
+      const surface = ribbonSurface(start, end, 0.68, ratio)!;
+      expect(surface.width).toBe(canvasExtent(start.width, ratio, 8));
+      expect(surface.height).toBe(canvasExtent(204.25 + 531.5 * 0.68, ratio, 8));
+      expect(surface.ratio).toBe(ratio);
+    }
+  });
+
+  it('evita la reserva a 1× y cuando superaría los 4 MiB', () => {
+    const small = { width: 240, height: 250 };
+    const large = { width: 720, height: 1300 };
+    expect(ribbonSurface(small, small, 0.68, 1)).toBeUndefined();
+    expect(ribbonSurface(small, large, 0.68, 2)).toBeUndefined();
+  });
+
   it('incluye los extremos interiores de cada estela y el halo al recortar la cinta', () => {
     const routes = [
       { x: Float32Array.of(80, 28.25, 76), y: Float32Array.of(20, 130, 42) },

@@ -43,13 +43,19 @@ mediante los contratos de [scenes.ts](scenes.ts).
   o el progreso de la forma.
   El tamaño de dibujo incluye 12 px a cada lado para el halo. `canvasExtent`
   reserva el bitmap en bloques de 64 píxeles por eje, con la misma densidad
-  de dibujo (hasta 2×). Durante la transformación de la cinta a más de 1×,
+  de dibujo (hasta 2×). Durante la transformación de la cinta en una columna
+  a más de 1×, `ribbonSurface` calcula al medir la página el máximo de cada eje
+  entre Inicio y el punto donde se forma el marco. Ambos ejes son lineales en
+  este diseño. Si la reserva cabe en 4 MiB de píxeles RGBA, se mantiene la
+  misma superficie y su escala física en todo el tramo, también al retroceder.
+  Así se evita reiniciar el contexto y redondear la escala en cada dibujo.
+  En dos columnas o si se supera el límite, a más de 1×,
   `ribbonBounds` calcula el rectángulo que contiene las muestras de todas las
   curvas y sus halos. Usa bloques de 8 píxeles y desplaza el origen en píxeles
   físicos enteros. El desplazamiento CSS inverso mantiene el dibujo en su lugar.
   Los límites se reutilizan si el gesto se detiene. Al volver a Inicio, al cambiar
   de tema y al usar el lienzo completo en las demás secciones se quita el ajuste.
-  La zona dibujada se ajusta al marco mediante porcentajes
+  Fuera de la reserva fija la zona dibujada se ajusta al marco mediante porcentajes
   y `.surface` recorta la reserva. Así el marco y las estelas siguen encajando
   aunque el navegador cambie el tamaño del marco entre dos dibujos.
   Al abrir una ficha, se omiten las bandas que aún no han entrado desde el SVG.
